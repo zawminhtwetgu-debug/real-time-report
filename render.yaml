@@ -1,0 +1,16 @@
+# Render Blueprint — CNOC Dashboard
+services:
+  - type: web
+    name: cnoc-dashboard
+    env: node
+    branch: cloud
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/stats
+    envVars:
+      - key: AUTH_USER
+        value: admin
+      - key: AUTH_PASS
+        value: admin123
+      - key: REFRESH_INTERVAL
+        value: "60000"
