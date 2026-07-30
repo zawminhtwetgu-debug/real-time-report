@@ -4,8 +4,14 @@ node_modules/
 !template.xlsx
 output/
 data.db
+data.db-shm
+data.db-wal
 data.sqlite
-*.log
 *.sqlite
-data/
-temp/
+*.log
+*.flag
+__pycache__/
+*.pyc
+tmp_*.json
+debug-*.html
+debug-*.json
