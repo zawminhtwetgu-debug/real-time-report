@@ -5,7 +5,7 @@ const { spawn } = require('child_process');
 const { DatabaseSync } = require('node:sqlite');
 const basicAuth = require('express-basic-auth');
 
-const PORT = 3001;
+const PORT = parseInt(process.env.PORT || '3001', 10);
 const PYTHON_SCRIPT = path.join(__dirname, 'mbccs_download.py');
 const DB_PATH = path.join(__dirname, 'mbccs_tasks.db');
 const REFRESH_INTERVAL_MS = 10 * 60 * 1000; // 10 min
@@ -111,13 +111,30 @@ function runPythonRefresh() {
 const app = express();
 app.use(express.json());
 
+// ── CORS for cloud deployments ─────────────────────────────────────────
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
 // Serve MBCCS dashboard
-const MBCCS_AUTH_USERS = {
+let MBCCS_AUTH_USERS = {
   'admin': 'admin123',
   'kyawthulin': 'ktl123',
   'soemoeaung': 'sma123',
   'naymyo': 'naymyo123'
 };
+if (process.env.AUTH_USER && process.env.AUTH_PASS) {
+  MBCCS_AUTH_USERS = { [process.env.AUTH_USER]: process.env.AUTH_PASS };
+}
+try {
+  if (process.env.AUTH_JSON) {
+    MBCCS_AUTH_USERS = JSON.parse(process.env.AUTH_JSON);
+  }
+} catch {}
 app.use(basicAuth({
   users: MBCCS_AUTH_USERS,
   challenge: true,

@@ -17,6 +17,15 @@ const app = express();
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const REFRESH_INTERVAL_MS = parseInt(process.env.REFRESH_INTERVAL || '60000', 10); // 1 min
 
+// ── CORS for cloud deployments (Render, tunnels) ─────────────────────────
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
 // ── Site Assign Mapping (XLSX) ──────────────────────────────────────────
 let siteMapping = new Map(); // stationCode → { partner, township, vmy, zone, teamName, contact }
 let vmyToPartner = new Map(); // vmYCode (lowercase) → partner
@@ -933,12 +942,21 @@ app.post('/api/refresh', (_req, res) => {
 });
 
 /* ── Authentication ──────────────────────────────────────────────────── */
-const AUTH_USERS = {
+// Precedence: AUTH env var (JSON format) > individual AUTH_USER/AUTH_PASS env > hardcoded defaults
+let AUTH_USERS = {
   'admin': 'admin123',
   'kyawthulin': 'ktl123',
   'soemoeaung': 'sma123',
   'naymyo': 'naymyo123'
 };
+if (process.env.AUTH_USER && process.env.AUTH_PASS) {
+  AUTH_USERS = { [process.env.AUTH_USER]: process.env.AUTH_PASS };
+}
+try {
+  if (process.env.AUTH_JSON) {
+    AUTH_USERS = JSON.parse(process.env.AUTH_JSON);
+  }
+} catch {}
 app.use(basicAuth({
   users: AUTH_USERS,
   challenge: true,
