@@ -1,0 +1,1362 @@
+<!-- YGN FBB Technical Report Dashboard -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>YGN FBB Technical Maintenance Report</title>
+
+  <!-- Chart.js + SheetJS -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      padding: 20px;
+    }
+
+    /* ── Header ────────────────────────────────────────── */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .header h1 { font-size: 26px; font-weight: 700; }
+    .header h1 small { font-size: 14px; font-weight: 400; color: #8b949e; margin-left: 10px; }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+      color: #8b949e;
+      flex-wrap: wrap;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .status-dot.connected { background: #3fb950; }
+    .status-dot.refreshing { background: #d29922; }
+    .status-dot.error { background: #f85149; }
+    .status-dot.disconnected { background: #8b949e; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 16px;
+      border: 1px solid #30363d; border-radius: 6px;
+      background: #21262d; color: #c9d1d9;
+      cursor: pointer; font-size: 13px;
+      transition: .15s;
+    }
+    .btn:hover { background: #30363d; border-color: #8b949e; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary { background: #238636; border-color: #2ea043; color: #fff; }
+    .btn-primary:hover { background: #2ea043; }
+    .btn-danger { background: #da3633; border-color: #f85149; color: #fff; }
+    .btn-danger:hover { background: #f85149; }
+
+    /* ── Summary Cards ─────────────────────────────────── */
+    .cards-row {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 18px;
+    }
+    .card {
+      flex: 1 0 130px; min-width: 120px;
+      background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+      padding: 14px 16px; text-align: center;
+    }
+    .card .num { font-size: 28px; font-weight: 700; line-height: 1.2; }
+    .card .lbl { font-size: 12px; color: #8b949e; margin-top: 4px; }
+    .card.warning .num { color: #d29922; }
+    .card.danger .num { color: #f85149; }
+    .card.success .num { color: #3fb950; }
+    .card.info .num { color: #58a6ff; }
+    .card.purple .num { color: #bc8cff; }
+
+    /* ── Filters ───────────────────────────────────────── */
+    .filters {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 18px; align-items: flex-end;
+    }
+    .filters .group { display: flex; flex-direction: column; gap: 3px; }
+    .filters label { font-size: 11px; color: #8b949e; text-transform: uppercase; letter-spacing: .04em; }
+    .filters select, .filters input {
+      padding: 7px 10px; font-size: 13px;
+      background: #0d1117; color: #e6edf3;
+      border: 1px solid #30363d; border-radius: 6px;
+      min-width: 140px;
+    }
+    .filters select[multiple] {
+      min-width: 160px; min-height: 80px;
+      padding: 4px;
+    }
+    .filters select option { padding: 4px 8px; }
+    .filters select option:checked { background: #1f6feb; color: #fff; }
+    .filters select:focus, .filters input:focus { outline: none; border-color: #58a6ff; }
+
+    /* ── Layout ────────────────────────────────────────── */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .dashboard-grid .full-width { grid-column: 1 / -1; }
+    .panel {
+      background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+      padding: 16px;
+    }
+    .panel h3 {
+      font-size: 14px; font-weight: 600; margin-bottom: 12px;
+      color: #8b949e; text-transform: uppercase; letter-spacing: .04em;
+    }
+    .panel .chart-wrap { position: relative; height: 260px; }
+
+    /* ── Frequency Table ──────────────────────────────── */
+    .freq-table-wrap { overflow-x: auto; }
+    .township-table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; }
+    .freq-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .freq-table th, .freq-table td {
+      border: 1px solid #30363d; padding: 6px 10px; text-align: center;
+    }
+    .freq-table th { background: #0d1117; font-weight: 600; position: sticky; top: 0; z-index: 2; }
+    .freq-table th:nth-last-child(-n+2):not(th:first-child) { color: #58a6ff; }
+    .freq-table td:first-child { text-align: left; font-weight: 500; }
+    .freq-table td:nth-last-child(-n+2):not(td:first-child),
+    .freq-table th:nth-last-child(-n+2):not(th:first-child) {
+      min-width: 34px; max-width: 50px; padding: 6px 4px;
+    }
+    .freq-table .partner-row:hover { background: #1c2128; }
+    .freq-table .total-row { background: #0d1117; font-weight: 600; }
+    .freq-table .total-row td { border-top: 2px solid #58a6ff; }
+
+    /* Total/CT/CY columns sticky right */
+    .freq-table th:nth-last-child(-n+3),
+    .freq-table td:nth-last-child(-n+3) {
+      position: sticky;
+      right: 0;
+    }
+    .freq-table th:nth-last-child(-n+3) {
+      background: #0d1117;
+      z-index: 4;
+    }
+    .freq-table td:nth-last-child(-n+3) {
+      background: #161b22;
+      z-index: 2;
+    }
+    .freq-table .partner-row:hover td:nth-last-child(-n+3) {
+      background: #1c2128;
+    }
+    .freq-table .total-row td:nth-last-child(-n+3) {
+      background: #0d1117;
+      z-index: 4;
+    }
+
+    /* Total row sticky at bottom */
+    .freq-table .total-row {
+      position: sticky;
+      bottom: 0;
+      z-index: 3;
+    }
+
+    /* ── Print / PDF ────────────────────────────────────── */
+    @media print {
+      body { background: #fff; color: #000; padding: 0; margin: 0; }
+      .header button, .filters select, .filters input, .filters label,
+      .pagination, .table-controls, #refreshBtn, #exportBtn,
+      button.btn, button.btn-primary { display: none !important; }
+      .header { border-bottom: 2px solid #000; }
+      .header h1 { color: #000; font-size: 18px; }
+      .card { border: 1px solid #ccc; background: #f5f5f5; }
+      .card .num { color: #000 !important; }
+      .card .lbl { color: #555; }
+      .panel { border: 1px solid #ccc; background: #f9f9f9; }
+      .table-wrap { border: 1px solid #ccc; max-height: none !important; overflow: visible !important; }
+      .freq-table th, .freq-table td,
+      table.data th, table.data td {
+        border-color: #ccc !important; color: #000 !important;
+      }
+      .freq-table th { background: #eee !important; }
+      .freq-table td { background: #fff !important; }
+      .freq-table .total-row td { border-top: 2px solid #000 !important; background: #eee !important; }
+      .township-table-wrap { max-height: none; overflow: visible; }
+      .freq-table th:nth-last-child(-n+3),
+      .freq-table td:nth-last-child(-n+3),
+      .freq-table .total-row { position: static; }
+      .freq-table td:nth-last-child(-n+3) { background: #fff !important; }
+      .freq-table th:nth-last-child(-n+3) { background: #eee !important; }
+      .freq-table .total-row td { border-top: 2px solid #000 !important; background: #eee !important; }
+      .status-dot, #statusLabel, #lastUpdated, #rowCount { display: none; }
+    }
+
+    /* ── Data Table ────────────────────────────────────── */
+    .table-controls {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table.data { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.data th, table.data td {
+      border: 1px solid #30363d; padding: 7px 10px; text-align: left; white-space: nowrap;
+    }
+    table.data th {
+      background: #0d1117; font-weight: 600; position: sticky; top: 0; z-index: 1;
+      cursor: pointer; user-select: none;
+    }
+    table.data th:hover { color: #58a6ff; }
+    table.data tr:nth-child(even) { background: #0d1117; }
+    table.data tr:hover { background: #1c2128; }
+    table.data .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 99px;
+      font-size: 11px; font-weight: 600;
+    }
+    .badge.indue { background: #1c3a1c; color: #3fb950; }
+    .badge.over { background: #3d1c1c; color: #f85149; }
+    .badge.over10 { background: #4a1212; color: #ff6b6b; }
+    .badge.pending { background: #1c2a3d; color: #58a6ff; }
+    .badge.completed { background: #1c3a1c; color: #3fb950; }
+
+    .pagination {
+      display: flex; justify-content: center; align-items: center; gap: 6px;
+      margin-top: 14px; flex-wrap: wrap;
+    }
+    .pagination button {
+      padding: 5px 12px; border: 1px solid #30363d; border-radius: 4px;
+      background: #21262d; color: #c9d1d9; cursor: pointer; font-size: 13px;
+    }
+    .pagination button:hover:not(:disabled) { background: #30363d; }
+    .pagination button.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+    .pagination button:disabled { opacity: .4; cursor: default; }
+    .pg-info { font-size: 13px; color: #8b949e; margin: 0 8px; }
+
+    /* ── Loading ───────────────────────────────────────── */
+    .loading { text-align: center; padding: 60px 20px; color: #8b949e; }
+    .loading .spinner {
+      display: inline-block; width: 32px; height: 32px;
+      border: 3px solid #30363d; border-top-color: #58a6ff;
+      border-radius: 50%; animation: spin .7s linear infinite; margin-bottom: 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .error-msg { color: #f85149; background: #3d1c1c; padding: 10px 16px; border-radius: 6px; margin-bottom: 12px; }
+
+    /* ── Responsive ────────────────────────────────────── */
+    @media (max-width: 768px) {
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .filters select, .filters input { min-width: 100px; }
+      .card { flex: 1 0 100px; min-width: 90px; }
+    }
+
+    /* ── Tooltip ───────────────────────────────────────── */
+    .tooltip-wrap { position: relative; cursor: help; }
+    .tooltip-wrap::after {
+      content: attr(data-tip);
+      position: absolute; bottom: calc(100% + 6px); left: 50%;
+      transform: translateX(-50%);
+      background: #1c2128; color: #e6edf3;
+      padding: 4px 10px; border-radius: 4px; font-size: 12px;
+      white-space: nowrap; display: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,.4);
+    }
+    .tooltip-wrap:hover::after { display: block; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- ─── Header ──────────────────────────────────── -->
+    <header class="header">
+      <div>
+        <h1>📊 YGN FBB Technical Maintenance Report</h1>
+      </div>
+      <div class="header-right">
+        <span><span class="status-dot disconnected" id="statusDot"></span><span id="statusLabel">Connecting…</span></span>
+        <span id="lastUpdated"></span>
+        <span id="rowCount"></span>
+        <button class="btn" id="refreshBtn" onclick="manualRefresh()">⟳ Refresh</button>
+        <button class="btn btn-primary" id="exportBtn" onclick="exportToExcel()">⬇ Excel</button>
+        <button class="btn" onclick="exportToPdf()">📄 PDF</button>
+      </div>
+    </header>
+
+    <!-- ─── Filters ──────────────────────────────────── -->
+    <section class="filters" id="filters">
+      <div class="group">
+        <label>Partner</label>
+        <select id="filterPartner" onchange="applyFilters()"><option value="">All</option></select>
+      </div>
+      <div class="group">
+        <label>System</label>
+        <select id="filterSystem" onchange="applyFilters()"><option value="">All</option></select>
+      </div>
+      <div class="group">
+        <label>KPI</label>
+        <select id="filterKpi" onchange="applyFilters()"><option value="">All</option></select>
+      </div>
+      <div class="group">
+        <label>Status</label>
+        <select id="filterTicketStatus" onchange="applyFilters()"><option value="">All</option></select>
+      </div>
+      <div class="group">
+        <label>Site</label>
+        <select id="filterSite" onchange="applyFilters()"><option value="">All</option></select>
+      </div>
+      <div class="group">
+        <label>Township</label>
+        <select id="filterTownship" onchange="applyFilters()"><option value="">All</option></select>
+      </div>
+      <div class="group">
+        <label>Search</label>
+        <input type="text" id="searchBox" placeholder="🔍 Search any field..." style="padding:7px 10px;font-size:13px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;min-width:140px;" onkeydown="if(event.key==='Enter') applyFilters()" />
+      </div>
+      <div class="group" style="align-self:flex-end;">
+        <div style="display:flex;gap:6px;">
+          <button class="btn" onclick="applyFilters()">🔍 Filter</button>
+          <button class="btn" onclick="clearFilters()">✕ Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Summary Cards ────────────────────────────── -->
+    <section class="cards-row" id="summaryCards"></section>
+
+    <!-- ─── Ticket Closed Cards ───────────────────────── -->
+    <section class="cards-row" id="closedCards">
+      <div class="card success"><div class="num">0</div><div class="lbl">Ticket Closed Today</div></div>
+      <div class="card success"><div class="num">0</div><div class="lbl">Ticket Closed Yesterday</div></div>
+      <div class="card success"><div class="num">0</div><div class="lbl">Ticket Closed Current Month</div></div>
+      <div class="card success"><div class="num">0</div><div class="lbl">Ticket Closed Previous Month</div></div>
+    </section>
+
+    <!-- ─── Dashboard Grid (Charts + Freq Table) ────── -->
+    <div class="dashboard-grid" id="dashboardGrid">
+      <div class="panel">
+        <h3>📈 KPI Distribution</h3>
+        <div class="chart-wrap"><canvas id="kpiChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>🤝 Partner Distribution</h3>
+        <div class="chart-wrap"><canvas id="partnerChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="dashboard-grid" style="margin-top:16px;">
+      <div class="panel">
+        <h3>📊 Date Closed Comparison</h3>
+        <div class="chart-wrap" style="height:280px;"><canvas id="dailyCompChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>📊 Daily Open vs Close</h3>
+        <div class="chart-wrap" style="height:280px;"><canvas id="dailyOpenCloseChart"></canvas></div>
+      </div>
+    </div>
+
+    <section class="cards-row full-width" style="display:flex;gap:16px;margin-bottom:0;">
+      <div class="panel" style="flex:1;min-width:0;">
+        <h3>📍 Sites Pending</h3>
+        <div id="sitesPendingList" style="max-height:520px;overflow-y:auto;font-size:12px;"></div>
+      </div>
+      <div class="panel" style="flex:1;min-width:0;">
+        <h3>🏘️ Township Pending</h3>
+        <div id="townshipPendingList" style="max-height:520px;overflow-y:auto;font-size:12px;"></div>
+      </div>
+      <div class="panel" style="flex:1;min-width:0;">
+        <h3>👥 Team Pending</h3>
+        <div id="teamPendingList" style="max-height:520px;overflow-y:auto;font-size:12px;"></div>
+      </div>
+    </section>
+      <div class="panel full-width" id="freqPanel">
+        <h3>📋 Partner × KPI Frequency</h3>
+        <div class="freq-table-wrap" id="freqTableWrap"></div>
+      </div>
+      <div class="panel full-width">
+        <h3>📋 Township × KPI Frequency</h3>
+        <div class="township-table-wrap" id="townshipKpiTableWrap"></div>
+      </div>
+    </div>
+
+    <!-- ─── Error Banner ─────────────────────────────── -->
+    <div id="errorBanner" class="error-msg" style="display:none"></div>
+
+    <!-- ─── Data Table ───────────────────────────────── -->
+    <section class="panel">
+      <div class="table-controls">
+        <h3>📋 Work Orders</h3>
+      </div>
+      <div class="table-wrap" id="tableWrap">
+        <div class="loading" id="loadingIndicator">
+          <div class="spinner"></div>
+          <div>Loading work orders…</div>
+        </div>
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </section>
+  </div>
+
+  <script>
+  // ══════════════════════════════════════════════════════════════════════
+  //  STATE
+  // ══════════════════════════════════════════════════════════════════════
+  const STATE = {
+    records: [],
+    total: 0,
+    page: 1,
+    pageSize: 50,
+    sortField: null,
+    sortDir: 'asc',
+    lastUpdated: null,
+
+    // Filters
+    partner: '',
+    woSystem: '',
+    kpi: '',
+    ticketStatus: '',
+    site: '',
+    township: '',
+    search: '',
+
+    // Summary pre-cache (from dashboard API)
+    summary: null,
+    frequency: null,
+    statuses: [],
+
+    // Charts
+    kpiChartInstance: null,
+    partnerChartInstance: null,
+    dailyCompChartInstance: null,
+    dailyOpenCloseChartInstance: null,
+  };
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  SSE — Live stream via /api/stream
+  // ══════════════════════════════════════════════════════════════════════
+  let eventSource = null;
+  function connectSSE() {
+    if (eventSource) eventSource.close();
+    eventSource = new EventSource('/api/stream');
+
+    eventSource.onmessage = (e) => {
+      try {
+        const msg = JSON.parse(e.data);
+        handleSSEMessage(msg);
+      } catch (err) {
+        console.warn('[SSE] parse error', err);
+      }
+    };
+
+    eventSource.onerror = () => {
+      setStatus('disconnected', 'Disconnected — retrying…');
+      setTimeout(connectSSE, 3000);
+    };
+  }
+
+  function handleSSEMessage(msg) {
+    switch (msg.type) {
+      case 'init':
+      case 'update':
+        STATE.total = msg.total;
+        STATE.lastUpdated = msg.lastUpdated;
+        STATE.summary = msg.summary;
+        STATE.statuses = msg.statuses || [];
+        setStatus('connected', `Live (${msg.refreshCount || 1})`);
+        updateLastUpdated(msg.lastUpdated);
+        updateRowCount(msg.total);
+        updateCards(msg.summary);
+        updateFilterOptions(msg.summary);
+        refreshDashboard();
+        fetchPage(1, true);
+        break;
+
+      case 'refreshing':
+        if (msg.isRefreshing) {
+          setStatus('refreshing', 'Refreshing…');
+        } else {
+          setStatus('connected', 'Connected');
+        }
+        break;
+
+      case 'error':
+        showError(msg.message);
+        break;
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  UI helpers
+  // ══════════════════════════════════════════════════════════════════════
+  function setStatus(klass, label) {
+    const dot = document.getElementById('statusDot');
+    const lbl = document.getElementById('statusLabel');
+    dot.className = 'status-dot ' + klass;
+    lbl.textContent = label;
+  }
+
+  function updateLastUpdated(iso) {
+    const el = document.getElementById('lastUpdated');
+    if (iso) {
+      const d = new Date(iso);
+      el.textContent = '🕐 ' + d.toLocaleString();
+    }
+  }
+
+  function updateRowCount(n) {
+    document.getElementById('rowCount').textContent = n > 0 ? `📄 ${n.toLocaleString()} records` : '';
+  }
+
+  function showError(msg) {
+    const banner = document.getElementById('errorBanner');
+    banner.textContent = '⚠ ' + msg;
+    banner.style.display = 'block';
+    setTimeout(() => { banner.style.display = 'none'; }, 8000);
+  }
+
+  function showToast(msg) {
+    const banner = document.getElementById('errorBanner');
+    banner.textContent = msg;
+    banner.style.display = 'block';
+    setTimeout(() => { banner.style.display = 'none'; }, 5000);
+  }
+
+  function escapeHtml(s) {
+    if (s == null) return '';
+    const d = document.createElement('div');
+    d.textContent = String(s);
+    return d.innerHTML;
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  SUMMARY CARDS
+  // ══════════════════════════════════════════════════════════════════════
+  function updateCards(summary) {
+    if (!summary) return;
+    const { byKpi = {}, bySystem = {}, byTicketStatus = {} } = summary;
+
+    const kpiList = [
+      { key: 'Indue', label: 'Indue', cls: 'success' },
+      { key: 'Over 1 Day', label: '>1 Day', cls: 'warning' },
+      { key: 'Over 2 Days', label: '>2 Days', cls: 'warning' },
+      { key: 'Over 3 Days', label: '>3 Days', cls: 'danger' },
+      { key: 'Over 5 Days', label: '>5 Days', cls: 'danger' },
+      { key: 'Over 7 Days', label: '>7 Days', cls: 'danger' },
+      { key: 'Over 10 Days', label: '>10 Days', cls: 'danger' },
+    ];
+
+    const totalWO = Object.values(byKpi).reduce((a, b) => a + b, 0);
+
+    let html = `
+      <div class="card info">
+        <div class="num">${totalWO.toLocaleString()}</div>
+        <div class="lbl">Total WO</div>
+      </div>
+    `;
+
+    for (const k of kpiList) {
+      const val = byKpi[k.key] || 0;
+      if (val > 0 || k.key === 'Indue') {
+        html += `<div class="card ${k.cls}"><div class="num">${val}</div><div class="lbl">${k.label}</div></div>`;
+      }
+    }
+
+    document.getElementById('summaryCards').innerHTML = html;
+  }
+
+  function updateClosedCards(closed) {
+    if (!closed) return;
+    const closedToday = closed.closedToday || 0;
+    const closedYesterday = closed.closedYesterday || 0;
+    const closedThisMonth = closed.closedThisMonth || 0;
+    const closedPrevMonth = closed.closedPrevMonth || 0;
+    document.getElementById('closedCards').innerHTML = `
+      <div class="card success"><div class="num">${closedToday}</div><div class="lbl">Ticket Closed Today</div></div>
+      <div class="card success"><div class="num">${closedYesterday}</div><div class="lbl">Ticket Closed Yesterday</div></div>
+      <div class="card success"><div class="num">${closedThisMonth}</div><div class="lbl">Ticket Closed Current Month</div></div>
+      <div class="card success"><div class="num">${closedPrevMonth}</div><div class="lbl">Ticket Closed Previous Month</div></div>
+    `;
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  FILTERS
+  // ══════════════════════════════════════════════════════════════════════
+  function updateFilterOptions(summary, dashboardData) {
+    if (!summary) return;
+
+    function populateSelect(id, options) {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const prevValue = sel.value;
+      sel.innerHTML = '<option value="">All</option>';
+      options.forEach(o => {
+        const opt = document.createElement('option');
+        opt.value = o;
+        opt.textContent = o;
+        sel.appendChild(opt);
+      });
+      // Restore previous selection if still valid
+      if (prevValue && options.includes(prevValue)) {
+        sel.value = prevValue;
+      }
+    }
+
+    // Partners
+    const partners = Object.keys(summary.byPartner || {}).sort();
+    populateSelect('filterPartner', partners);
+
+    // Systems (show only SPM)
+    const systems = Object.keys(summary.bySystem || {}).sort()
+      .filter(s => s === 'SPM');
+    populateSelect('filterSystem', systems);
+
+    // Ticket Statuses (exclude Rejected)
+    const statuses = Object.keys(summary.byTicketStatus || {}).sort().filter(s => s !== 'Rejected');
+    populateSelect('filterTicketStatus', statuses);
+
+    // KPI labels (ordered)
+    const kpiOrder = ['Indue', 'Over 1 Day', 'Over 2 Days', 'Over 3 Days', 'Over 5 Days', 'Over 7 Days', 'Over 10 Days'];
+    const kpis = kpiOrder.filter(k => (summary.byKpi[k] || 0) > 0);
+    populateSelect('filterKpi', kpis);
+
+    // Site & Township from dashboard data
+    if (dashboardData) {
+      if (dashboardData.allSites) populateSelect('filterSite', dashboardData.allSites);
+      if (dashboardData.allTownships) populateSelect('filterTownship', dashboardData.allTownships);
+    }
+  }
+
+  function getFilterValues() {
+    return {
+      partner: document.getElementById('filterPartner').value,
+      woSystem: document.getElementById('filterSystem').value,
+      kpi: document.getElementById('filterKpi').value,
+      ticketStatus: document.getElementById('filterTicketStatus').value,
+      site: document.getElementById('filterSite').value,
+      township: document.getElementById('filterTownship').value,
+      search: document.getElementById('searchBox').value.trim(),
+    };
+  }
+
+  function applyFilters() {
+    const f = getFilterValues();
+    Object.assign(STATE, f);
+    STATE.page = 1;
+    refreshDashboard();
+    fetchPage(1);
+  }
+
+  function clearFilters() {
+    // Reset all selects
+    document.getElementById('filterPartner').value = '';
+    document.getElementById('filterSystem').value = '';
+    document.getElementById('filterKpi').value = '';
+    document.getElementById('filterTicketStatus').value = '';
+    document.getElementById('searchBox').value = '';
+    document.getElementById('filterSite').value = '';
+    document.getElementById('filterTownship').value = '';
+    Object.assign(STATE, {
+      partner: '', woSystem: '', kpi: '', ticketStatus: '', site: '', township: '', search: '', page: 1,
+    });
+    refreshDashboard();
+    fetchPage(1);
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  DASHBOARD AGGREGATES (charts + frequency)
+  // ══════════════════════════════════════════════════════════════════════
+  async function refreshDashboard() {
+    const { partner, woSystem, kpi, ticketStatus, site, township, search } = STATE;
+    const params = new URLSearchParams();
+    if (partner) params.set('partner', partner);
+    if (woSystem) params.set('woSystem', woSystem);
+    if (kpi) params.set('kpi', kpi);
+    if (ticketStatus) params.set('ticketStatus', ticketStatus);
+    if (site) params.set('site', site);
+    if (township) params.set('township', township);
+    if (search) params.set('search', search);
+
+    try {
+      const res = await fetch('/api/dashboard?' + params.toString());
+      const data = await res.json();
+      STATE.summary = data.summary;
+      STATE.frequency = data.frequency;
+      updateCards(data.cardSummary);
+      updateFilterOptions(data.summary, data);
+      renderFrequencyTable(data.frequency, data.overallFrequency);
+      renderCharts(data.pendingSummary);
+      renderTownshipKpiTable(data.townshipKpi, data.overallTownshipKpi);
+      renderSitesAndTownship(data.townshipTicket, data.topSites, data.topTeams);
+      updateClosedCards(data.filteredClosed);
+      fetchDailyComparison();
+      fetchDailyOpenClose();
+    } catch (err) {
+      console.warn('[dashboard]', err);
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  FREQUENCY TABLE (Partner × KPI)
+  // ══════════════════════════════════════════════════════════════════════
+  function renderFrequencyTable(freq, overallFreq) {
+    if (!freq) return;
+    const { partners, kpis, data } = freq;
+    const overallData = (overallFreq && overallFreq.data) || {};
+
+    if (partners.length === 0) {
+      document.getElementById('freqTableWrap').innerHTML = '<p style="color:#8b949e">No data for current filters.</p>';
+      return;
+    }
+
+    // Column totals
+    const colTotals = {};
+    for (const k of kpis) colTotals[k] = 0;
+
+    let html = '<table class="freq-table"><thead><tr><th>Partner</th>';
+    for (const k of kpis) html += `<th>${k}</th>`;
+    // Add CSS class for blue headers on last two columns
+    html += '<th class="closed-header">Total</th><th class="closed-header">Closed Today</th><th class="closed-header">Closed Yesterday</th></tr></thead><tbody>';
+
+    for (const p of partners) {
+      const row = data[p] || {};
+      const overallRow = overallData[p] || {};
+      let rowTotal = 0;
+      html += `<tr class="partner-row"><td>${escapeHtml(p)}</td>`;
+      for (const k of kpis) {
+        const v = row[k] || 0;
+        html += `<td>${v}</td>`;
+        rowTotal += v;
+        colTotals[k] = (colTotals[k] || 0) + v;
+      }
+      html += `<td><strong>${rowTotal}</strong></td>`;
+      html += `<td>${overallRow._closedToday || 0}</td>`;
+      html += `<td>${overallRow._closedYesterday || 0}</td>`;
+      html += '</tr>';
+    }
+
+    // Total row
+    html += '<tr class="total-row"><td><strong>Total</strong></td>';
+    let grandTotal = 0;
+    let grandCT = 0, grandCY = 0;
+    for (const k of kpis) {
+      html += `<td><strong>${colTotals[k]}</strong></td>`;
+      grandTotal += colTotals[k];
+    }
+    for (const p of partners) {
+      grandCT += (overallData[p]?._closedToday || 0);
+      grandCY += (overallData[p]?._closedYesterday || 0);
+    }
+    html += `<td><strong>${grandTotal}</strong></td>`;
+    html += `<td><strong>${grandCT}</strong></td>`;
+    html += `<td><strong>${grandCY}</strong></td>`;
+    html += '</tr>';
+
+    html += '</tbody></table>';
+    document.getElementById('freqTableWrap').innerHTML = html;
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  CHARTS
+  // ══════════════════════════════════════════════════════════════════════
+  function renderCharts(summary) {
+    if (!summary) return;
+    renderKpiChart(summary.byKpi || {});
+    renderPartnerChart(summary.byPartner || {});
+  }
+
+  function renderKpiChart(byKpi) {
+    const ctx = document.getElementById('kpiChart').getContext('2d');
+    const order = ['Indue', 'Over 1 Day', 'Over 2 Days', 'Over 3 Days', 'Over 5 Days', 'Over 7 Days', 'Over 10 Days'];
+    const labels = order.filter(k => (byKpi[k] || 0) > 0 || k === 'Indue');
+    const values = labels.map(k => byKpi[k] || 0);
+
+    const colors = ['#3fb950', '#d29922', '#d29922', '#f85149', '#f85149', '#f85149', '#ff6b6b'];
+
+    if (STATE.kpiChartInstance) STATE.kpiChartInstance.destroy();
+    STATE.kpiChartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'WO Count',
+          data: values,
+          backgroundColor: colors.slice(0, labels.length),
+          borderRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+        },
+        scales: {
+          x: { ticks: { color: '#8b949e' }, grid: { color: '#21262d' } },
+          y: { ticks: { color: '#8b949e' }, grid: { color: '#21262d' }, beginAtZero: true },
+        }
+      }
+    });
+  }
+
+  function renderPartnerChart(byPartner) {
+    const ctx = document.getElementById('partnerChart').getContext('2d');
+    const partners = Object.keys(byPartner || {}).sort();
+    const values = partners.map(p => byPartner[p] || 0);
+
+    // Fixed partner colors — always consistent
+    const fixedColors = { 'VCM': '#58a6ff', 'VCC': '#3fb950', 'MKAS': '#d29922', 'Unknown': '#f85149' };
+    const fallback = ['#bc8cff', '#79c0ff', '#ff6b6b', '#56d364'];
+    const bgColors = partners.map((p, i) => fixedColors[p] || fallback[i % fallback.length]);
+
+    if (STATE.partnerChartInstance) STATE.partnerChartInstance.destroy();
+    STATE.partnerChartInstance = new Chart(ctx, {
+      type: 'pie',
+      data: {
+        labels: partners,
+        datasets: [{
+          data: values,
+          backgroundColor: bgColors,
+          borderColor: '#0d1117',
+          borderWidth: 2,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'right',
+            labels: { color: '#8b949e', padding: 12, usePointStyle: true }
+          }
+        }
+      }
+    });
+  }
+
+  // ─── Daily Closed Comparison (Current Month vs Previous Month) ──────
+    function fetchDailyComparison() {
+      const params = new URLSearchParams();
+      if (STATE.partner) params.set('partner', STATE.partner);
+      if (STATE.search) params.set('search', STATE.search);
+      fetch('/api/daily-comparison?' + params.toString())
+        .then(r => r.json())
+        .then(data => renderDailyComparisonChart(data))
+        .catch(e => console.warn('[dailyComp]', e));
+    }
+
+    function renderDailyComparisonChart(data) {
+      if (!data || !data.days || data.days.length === 0) return;
+      const ctx = document.getElementById('dailyCompChart').getContext('2d');
+      const monthNames = { '01':'Jan','02':'Feb','03':'Mar','04':'Apr','05':'May','06':'Jun','07':'Jul','08':'Aug','09':'Sep','10':'Oct','11':'Nov','12':'Dec' };
+      const prevLabel = `Prev Month (${data.prevMonth}): ${data.prevCumulative[data.prevCumulative.length-1]}`;
+      const currLabel = `Curr Month (${data.currMonth}): ${data.currCumulative[data.currCumulative.length-1]}`;
+
+    if (STATE.dailyCompChartInstance) STATE.dailyCompChartInstance.destroy();
+    STATE.dailyCompChartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: data.days.map(d => d + '/'),
+        datasets: [
+          {
+            label: prevLabel,
+            data: data.prevCumulative,
+            borderColor: '#58a6ff',
+            backgroundColor: 'rgba(88,166,255,0.1)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 2,
+            pointHoverRadius: 4,
+          },
+          {
+            label: currLabel,
+            data: data.currCumulative,
+            borderColor: '#d29922',
+            backgroundColor: 'rgba(210,153,34,0.1)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 2,
+            pointHoverRadius: 4,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          intersect: false,
+          mode: 'index',
+        },
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: { color: '#8b949e', padding: 12, usePointStyle: true }
+          }
+        },
+        scales: {
+          x: {
+            title: { display: true, text: 'Date', color: '#8b949e' },
+            ticks: { color: '#8b949e', maxTicksLimit: 15 },
+            grid: { color: '#21262d' }
+          },
+          y: {
+            title: { display: true, text: 'Cumulative Closed', color: '#8b949e' },
+            ticks: { color: '#8b949e' },
+            grid: { color: '#21262d' },
+            beginAtZero: true
+          }
+        }
+      }
+    });
+  }
+
+  // ─── Daily Open vs Close (grouped bar chart) ──────────────────────────
+    function fetchDailyOpenClose() {
+      const params = new URLSearchParams();
+      if (STATE.partner) params.set('partner', STATE.partner);
+      if (STATE.search) params.set('search', STATE.search);
+      fetch('/api/daily-open-close?' + params.toString())
+        .then(r => r.json())
+        .then(data => renderDailyOpenCloseChart(data))
+        .catch(e => console.warn('[dailyOpenClose]', e));
+    }
+
+    function renderDailyOpenCloseChart(data) {
+      if (!data || !data.days || data.days.length === 0) return;
+      const ctx = document.getElementById('dailyOpenCloseChart').getContext('2d');
+      if (STATE.dailyOpenCloseChartInstance) STATE.dailyOpenCloseChartInstance.destroy();
+      STATE.dailyOpenCloseChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: data.days.map(d => {
+            const parts = d.split('-');
+            return parts[2] + '/' + parts[1];
+          }),
+          datasets: [
+            {
+              label: 'Open (Start Date)',
+              data: data.openCounts,
+              backgroundColor: 'rgba(88,166,255,0.7)',
+              borderColor: '#58a6ff',
+              borderWidth: 1,
+              borderRadius: 3,
+            },
+            {
+              label: 'Close (Closed Date)',
+              data: data.closeCounts,
+              backgroundColor: 'rgba(61,179,80,0.7)',
+              borderColor: '#3db350',
+              borderWidth: 1,
+              borderRadius: 3,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { intersect: false, mode: 'index' },
+          plugins: {
+            legend: { position: 'top', labels: { color: '#8b949e', padding: 12, usePointStyle: true } }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: 'Date', color: '#8b949e' },
+              ticks: { color: '#8b949e', maxTicksLimit: 15 },
+              grid: { color: '#21262d' }
+            },
+            y: {
+              title: { display: true, text: 'Count', color: '#8b949e' },
+              ticks: { color: '#8b949e' },
+              grid: { color: '#21262d' },
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    }
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  TOWNSHIP × KPI TABLE
+  // ══════════════════════════════════════════════════════════════════════
+  function renderTownshipKpiTable(tkData, overallTkData) {
+    if (!tkData || !tkData.townships || tkData.townships.length === 0) return;
+    const { townships, kpis, data } = tkData;
+    const overallData = (overallTkData && overallTkData.data) || {};
+
+    const colTotals = {};
+    for (const k of kpis) colTotals[k] = 0;
+
+    let html = '<table class="freq-table"><thead><tr><th>Township</th>';
+    for (const k of kpis) html += `<th>${k}</th>`;
+    html += `<th class=\"closed-header\">Total</th><th class=\"closed-header\">Closed Today</th><th class=\"closed-header\">Closed Yesterday</th></tr></thead><tbody>`;
+
+    for (const t of townships) {
+      const row = data[t] || {};
+      const overallRow = overallData[t] || {};
+      let rowTotal = 0;
+      html += `<tr class="partner-row"><td>${escapeHtml(t)}</td>`;
+      for (const k of kpis) {
+        const v = row[k] || 0;
+        html += `<td>${v}</td>`;
+        rowTotal += v;
+        colTotals[k] = (colTotals[k] || 0) + v;
+      }
+      html += `<td><strong>${rowTotal}</strong></td>`;
+      html += `<td>${overallRow._closedToday || 0}</td>`;
+      html += `<td>${overallRow._closedYesterday || 0}</td>`;
+      html += '</tr>';
+    }
+
+    html += '<tr class="total-row"><td><strong>Total</strong></td>';
+    let grandTotal = 0;
+    let grandCT = 0, grandCY = 0;
+    for (const k of kpis) {
+      html += `<td><strong>${colTotals[k]}</strong></td>`;
+      grandTotal += colTotals[k];
+    }
+    for (const t of townships) {
+      grandCT += (overallData[t]?._closedToday || 0);
+      grandCY += (overallData[t]?._closedYesterday || 0);
+    }
+    html += `<td><strong>${grandTotal}</strong></td>`;
+    html += `<td><strong>${grandCT}</strong></td>`;
+    html += `<td><strong>${grandCY}</strong></td>`;
+    html += '</tr>';
+    html += '</tbody></table>';
+
+    document.getElementById('townshipKpiTableWrap').innerHTML = html;
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  TOWNSHIP × TICKET DISTRIBUTION (horizontal stacked bar)
+  // ══════════════════════════════════════════════════════════════════════
+  function renderSitesAndTownship(ttData, topSites, topTeams) {
+    // Sites Pending
+    const sitesContainer = document.getElementById('sitesPendingList');
+    if (sitesContainer) {
+      let html = '';
+      if (topSites && topSites.length) {
+        const max = Math.max(...topSites.map(x => x.cnt));
+        html += '<div style="display:flex;justify-content:space-between;padding:4px 8px;margin-bottom:4px;border-bottom:1px solid #21262d;">';
+        html += '<span style="font-weight:700;">Site ID</span>';
+        html += '<span style="font-weight:700;">Count</span>';
+        html += '</div>';
+        topSites.forEach(x => {
+          const w = max > 0 ? (x.cnt / max * 100).toFixed(0) : 0;
+          html += '<div style="display:flex;align-items:center;gap:8px;margin:3px 0;">';
+          html += '<span style="flex:1;font-family:monospace;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(x.site_id) + '</span>';
+          html += '<div style="flex:2;max-width:400px;"><div style="height:12px;background:#21262d;border-radius:3px;overflow:hidden;">';
+          html += '<div style="height:12px;background:#f0883e;border-radius:3px;width:' + w + '%;"></div></div></div>';
+          html += '<span style="width:48px;text-align:right;font-weight:700;font-size:13px;padding-right:8px;">' + x.cnt + '</span>';
+          html += '</div>';
+        });
+      } else {
+        html = '<span style="color:#8b949e;">No data</span>';
+      }
+      sitesContainer.innerHTML = html;
+    }
+
+    // Township Pending — full text visible
+    const townContainer = document.getElementById('townshipPendingList');
+    if (townContainer) {
+      let html = '';
+      if (ttData && ttData.townships && ttData.townships.length) {
+        const { townships, data } = ttData;
+        const max = Math.max(...townships.map(t => (data[t] || {})._total || 0));
+        html += '<div style="display:flex;justify-content:space-between;padding:4px 8px;margin-bottom:4px;border-bottom:1px solid #21262d;">';
+        html += '<span style="font-weight:700;">Township</span>';
+        html += '<span style="font-weight:700;">Count</span>';
+        html += '</div>';
+        townships.forEach(t => {
+          const cnt = (data[t] || {})._total || 0;
+          const w = max > 0 ? (cnt / max * 100).toFixed(0) : 0;
+          html += '<div style="display:flex;align-items:center;gap:8px;margin:3px 0;">';
+          html += '<span style="flex:1;font-size:12px;">' + escapeHtml(t) + '</span>';
+          html += '<div style="flex:2;max-width:400px;"><div style="height:12px;background:#21262d;border-radius:3px;overflow:hidden;">';
+          html += '<div style="height:12px;background:#58a6ff;border-radius:3px;width:' + w + '%;"></div></div></div>';
+          html += '<span style="width:48px;text-align:right;font-weight:700;font-size:13px;padding-right:8px;">' + cnt + '</span>';
+          html += '</div>';
+        });
+      } else {
+        html = '<span style="color:#8b949e;">No data</span>';
+      }
+      townContainer.innerHTML = html;
+    }
+
+    // Team Pending
+    const teamContainer = document.getElementById('teamPendingList');
+    if (teamContainer) {
+      let html = '';
+      if (topTeams && topTeams.length) {
+        const max = Math.max(...topTeams.map(x => x.cnt));
+        html += '<div style="display:flex;justify-content:space-between;padding:4px 8px;margin-bottom:4px;border-bottom:1px solid #21262d;">';
+        html += '<span style="font-weight:700;">Team</span>';
+        html += '<span style="font-weight:700;">Count</span>';
+        html += '</div>';
+        topTeams.forEach(x => {
+          const w = max > 0 ? (x.cnt / max * 100).toFixed(0) : 0;
+          html += '<div style="display:flex;align-items:center;gap:8px;margin:3px 0;">';
+          html += '<span style="flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(x.team_name) + '</span>';
+          html += '<div style="flex:2;max-width:400px;"><div style="height:12px;background:#21262d;border-radius:3px;overflow:hidden;">';
+          html += '<div style="height:12px;background:#3fb950;border-radius:3px;width:' + w + '%;"></div></div></div>';
+          html += '<span style="width:48px;text-align:right;font-weight:700;font-size:13px;padding-right:8px;">' + x.cnt + '</span>';
+          html += '</div>';
+        });
+      } else {
+        html = '<span style="color:#8b949e;">No data</span>';
+      }
+      teamContainer.innerHTML = html;
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  DATA TABLE
+  // ══════════════════════════════════════════════════════════════════════
+  async function fetchPage(page, keepPage) {
+    if (!page) page = STATE.page;
+    if (!keepPage) STATE.page = page;
+
+    const { partner, woSystem, kpi, ticketStatus, search, site, township, pageSize, sortField, sortDir } = STATE;
+    const params = new URLSearchParams();
+    params.set('page', page);
+    params.set('pageSize', pageSize);
+    if (partner) params.set('partner', partner);
+    if (woSystem) params.set('woSystem', woSystem);
+    if (kpi) params.set('kpi', kpi);
+    if (ticketStatus) params.set('ticketStatus', ticketStatus);
+    if (search) params.set('search', search);
+    if (site) params.set('site', site);
+    if (township) params.set('township', township);
+
+    showLoading(true);
+
+    try {
+      const res = await fetch('/api/wo?' + params.toString());
+      const data = await res.json();
+      STATE.records = data.data;
+      STATE.total = data.total;
+
+      // Sort client-side
+      if (sortField) {
+        STATE.records.sort((a, b) => {
+          const va = (a[sortField] || '').toString().toLowerCase();
+          const vb = (b[sortField] || '').toString().toLowerCase();
+          if (va < vb) return sortDir === 'asc' ? -1 : 1;
+          if (va > vb) return sortDir === 'asc' ? 1 : -1;
+          return 0;
+        });
+      }
+
+      renderTable(STATE.records);
+      renderPagination(data.page, data.totalPages, data.total);
+      showLoading(false);
+    } catch (err) {
+      showLoading(false);
+      document.getElementById('tableWrap').innerHTML =
+        '<div class="error-msg">Failed to load data: ' + escapeHtml(err.message) + '</div>';
+    }
+  }
+
+  function renderTable(records) {
+    const wrap = document.getElementById('tableWrap');
+    if (!records || records.length === 0) {
+      wrap.innerHTML = '<p style="text-align:center;padding:40px;color:#8b949e">No records match the current filters.</p>';
+      return;
+    }
+
+    const fields = [
+      { key: 'woCode', label: 'WO Code' },
+      { key: 'statusName', label: 'Status' },
+      { key: 'partner', label: 'Partner' },
+      { key: 'kpi', label: 'KPI' },
+      { key: 'ticketStatus', label: 'Ticket Status' },
+      { key: 'woSystem', label: 'System' },
+      { key: 'ftName', label: 'FT Name' },
+      { key: 'accountIsdn', label: 'ISDN' },
+      { key: 'township', label: 'Township' },
+      { key: 'teamName', label: 'Team' },
+      { key: 'stationCode', label: 'Site Code' },
+      { key: 'priorityName', label: 'Priority' },
+      { key: 'ftComment', label: 'FT Comment' },
+      { key: 'createDate', label: 'Created' },
+      { key: 'woContent', label: 'Content' },
+    ];
+
+    let html = '<table class="data"><thead><tr>';
+    for (const f of fields) {
+      const sortIcon = STATE.sortField === f.key ? (STATE.sortDir === 'asc' ? ' ▲' : ' ▼') : '';
+      html += `<th onclick="sortBy('${f.key}')">${f.label}${sortIcon}</th>`;
+    }
+    html += '</tr></thead><tbody>';
+
+    for (const r of records) {
+      const kpiClass = getKpiClass(r.kpi);
+      const tsClass = r.ticketStatus === 'Completed' ? 'completed' : 'pending';
+      html += '<tr>';
+      html += `<td>${escapeHtml(r.woCode)}</td>`;
+      html += `<td>${escapeHtml(r.statusName)}</td>`;
+      html += `<td>${escapeHtml(r.partner)}</td>`;
+      html += `<td><span class="badge ${kpiClass}">${escapeHtml(r.kpi)}</span></td>`;
+      html += `<td><span class="badge ${tsClass}">${escapeHtml(r.ticketStatus)}</span></td>`;
+      html += `<td>${escapeHtml(r.woSystem)}</td>`;
+      html += `<td>${escapeHtml(r.ftName)}</td>`;
+      html += `<td>${escapeHtml(r.accountIsdn)}</td>`;
+      html += `<td>${escapeHtml(r.township)}</td>`;
+      html += `<td>${escapeHtml(r.teamName)}</td>`;
+      html += `<td>${escapeHtml(r.stationCode)}</td>`;
+      html += `<td>${escapeHtml(r.priorityName)}</td>`;
+      html += `<td>${escapeHtml(r.ftComment)}</td>`;
+      html += `<td>${escapeHtml(r.createDate)}</td>`;
+      html += `<td>${escapeHtml(r.woContent)}</td>`;
+      html += '</tr>';
+    }
+
+    html += '</tbody></table>';
+    wrap.innerHTML = html;
+  }
+
+  function getKpiClass(kpi) {
+    if (!kpi) return 'indue';
+    if (kpi === 'Indue') return 'indue';
+    if (kpi === 'Over 10 Days') return 'over10';
+    if (kpi.startsWith('Over')) return 'over';
+    return 'indue';
+  }
+
+  function renderPagination(current, totalPages, total) {
+    const el = document.getElementById('pagination');
+    if (!totalPages || totalPages <= 1) {
+      el.innerHTML = total > 0 ? `<span class="pg-info">${total} total</span>` : '';
+      return;
+    }
+
+    let html = `<span class="pg-info">Page ${current} of ${totalPages} (${total} total)</span>`;
+    html += `<button onclick="fetchPage(1)" ${current === 1 ? 'disabled' : ''}>« First</button>`;
+    html += `<button onclick="fetchPage(${current - 1})" ${current === 1 ? 'disabled' : ''}>‹ Prev</button>`;
+
+    const range = 3;
+    const start = Math.max(1, current - range);
+    const end = Math.min(totalPages, current + range);
+
+    if (start > 1) html += '<button disabled>…</button>';
+    for (let i = start; i <= end; i++) {
+      html += `<button onclick="fetchPage(${i})" ${i === current ? 'class="active"' : ''}>${i}</button>`;
+    }
+    if (end < totalPages) html += '<button disabled>…</button>';
+
+    html += `<button onclick="fetchPage(${current + 1})" ${current === totalPages ? 'disabled' : ''}>Next ›</button>`;
+    html += `<button onclick="fetchPage(${totalPages})" ${current === totalPages ? 'disabled' : ''}>Last »</button>`;
+
+    el.innerHTML = html;
+  }
+
+  function showLoading(show) {
+    const el = document.getElementById('loadingIndicator');
+    if (el) el.style.display = show ? 'block' : 'none';
+  }
+
+  function sortBy(field) {
+    if (STATE.sortField === field) {
+      STATE.sortDir = STATE.sortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+      STATE.sortField = field;
+      STATE.sortDir = 'asc';
+    }
+    renderTable(STATE.records);
+    // Re-render pagination info
+    const el = document.getElementById('pagination');
+    el.innerHTML = `<span class="pg-info">${STATE.total} total</span>`;
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  ACTIONS
+  // ══════════════════════════════════════════════════════════════════════
+  function manualRefresh() {
+    document.getElementById('refreshBtn').disabled = true;
+    fetch('/api/refresh', { method: 'POST' })
+      .then(() => setTimeout(() => { document.getElementById('refreshBtn').disabled = false; }, 2000))
+      .catch(() => { document.getElementById('refreshBtn').disabled = false; });
+  }
+
+  function exportToExcel() {
+    const { partner, woSystem, kpi, ticketStatus, search } = STATE;
+    // Collect all records currently filtered
+    const params = new URLSearchParams();
+    if (partner) params.set('partner', partner);
+    if (woSystem) params.set('woSystem', woSystem);
+    if (kpi) params.set('kpi', kpi);
+    if (ticketStatus) params.set('ticketStatus', ticketStatus);
+    if (search) params.set('search', search);
+
+    // Show loading
+    const btn = document.getElementById('exportBtn');
+    const origText = btn.textContent;
+    btn.textContent = '⏳ Exporting...';
+    btn.disabled = true;
+
+    // Fetch first page (we use pageSize=100000 to get all records in one go)
+    fetch('/api/wo?' + params.toString() + '&pageSize=100000')
+      .then(r => r.json())
+      .then(data => {
+        const rows = data.data.map(r => ({
+          'WO Code': r.woCode || '',
+          'Status': r.statusName || '',
+          'Partner': r.partner || '',
+          'KPI': r.kpi || '',
+          'Ticket Status': r.ticketStatus || '',
+          'System': r.woSystem || '',
+          'FT Name': r.ftName || '',
+          'ISDN': r.accountIsdn || '',
+          'Site Code': r.stationCode || '',
+          'Township': r.township || '',
+          'Team': r.teamName || '',
+          'Priority': r.priorityName || '',
+          'FT Comment': r.ftComment || '',
+          'Created Date': r.createDate || '',
+          'Content': r.woContent || '',
+          'Remain Time (H)': r.remainTime != null ? r.remainTime : '',
+        }));
+
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(rows);
+
+        // Column widths
+        ws['!cols'] = [
+          { wch: 18 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 14 },
+          { wch: 10 }, { wch: 40 }, { wch: 20 }, { wch: 16 }, { wch: 12 },
+          { wch: 20 }, { wch: 10 }, { wch: 16 }, { wch: 12 }, { wch: 18 },
+          { wch: 18 }, { wch: 14 },
+        ];
+
+        XLSX.utils.book_append_sheet(wb, ws, 'Work Orders');
+        const ts = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
+        XLSX.writeFile(wb, `WO_BI_Export_${ts}.xlsx`);
+
+        showToast(`✅ ${rows.length} tickets exported`, 'success');
+        btn.textContent = origText;
+        btn.disabled = false;
+      })
+      .catch(err => {
+        showError('Export failed: ' + err.message);
+        btn.textContent = origText;
+        btn.disabled = false;
+      });
+  }
+
+  function exportToPdf() {
+    window.print();
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  //  INIT
+  // ══════════════════════════════════════════════════════════════════════
+  document.addEventListener('DOMContentLoaded', () => {
+    connectSSE();
+  });
+  </script>
+</body>
+</html>

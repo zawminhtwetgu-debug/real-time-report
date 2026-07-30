@@ -1,0 +1,24 @@
+{
+  "name": "mbccs-scraper",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "axios": "^1.18.1",
+    "axios-cookiejar-support": "^7.0.0",
+    "cheerio": "^1.2.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-basic-auth": "^1.2.1",
+    "localtunnel": "^2.0.2",
+    "sql.js": "^1.14.1",
+    "tough-cookie": "^6.0.2",
+    "xlsx": "^0.18.5"
+  }
+}

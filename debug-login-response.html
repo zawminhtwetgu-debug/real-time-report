@@ -1,0 +1,276 @@
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+	<head>
+	    <title>Mytel Passport</title>
+	    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	    <style type="text/css" media="screen">@import 'css/cas.css'/**/;</style>
+	    <!--[if gte IE 6]><style type="text/css" media="screen">@import 'css/ie_cas.css';</style><![endif]-->
+	    <script type="text/javascript" src="js/common_rosters.js"></script>
+	    <link rel="icon" href="/passportv3/favicon.ico" type="image/x-icon" />
+	</head>
+
+	<body id="cas" onload="init();">
+	    <div id="header">
+	        <h1 id="app-name">Mytel Passport</h1>
+	    </div>
+
+	    <div id="content">
+
+<form id="fm1" name="fm1" class="fm-v clearfix" action="/passportv3/login?appCode=GNOC_MICROSERVICE&amp;service=http%3A%2F%2F10.201.242.25%3A8060%2FoauthVsa%2Fhome" method="post">
+    
+    <div class="box" id="login">
+        
+        <div style="font-size:140%; font-weight:bold">
+            
+                Nhập tên truy cập và mật khẩu:
+            
+            
+        </div><h2></h2>
+        
+            <div class="row">
+                <label for="username"><span class="accesskey">T</span>ên truy cập:</label>
+                
+
+                
+                    
+                    <input id="username" name="username" class="required" tabindex="1" accesskey="n" type="text" value="" size="25" autocomplete="false"/>
+                
+            </div>
+        
+        
+            <div class="row">
+                <label for="password"><span class="accesskey">M</span>ật khẩu:</label>
+                
+                
+                <input id="password" name="password" class="required" tabindex="2" accesskey="p" type="password" value="" size="25"/>
+            </div>
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        <div class="row check">
+            <input id="warn" name="warn" value="true" tabindex="3" accesskey="w" type="checkbox" />
+            <label for="warn"><span class="accesskey">N</span>h&#7855;c nh&#7903; t&#244;i khi &#273;&#259;ng nh&#7853;p v&#224;o &#7913;ng d&#7909;ng kh&#225;c.</label>
+        </div>
+        <div class="row btn-row">
+            <input type="hidden" name="lt" value="_cC76454C4-5E6B-9553-B0A8-AE8B0F6B9363_kE9FB9596-4632-ED4F-3C27-28CD8B558367" /> 
+            <input type="hidden" name="_eventId" value="submit" />
+
+            <input class="btn-submit" name="submit"  accesskey="l" value="&#272;&#258;NG NH&#7852;P" tabindex="4" type="submit" />
+            
+            
+                <input class="btn-submit" name="reset" accesskey="c" value="Xóa" tabindex="5" type="reset" />
+            
+        </div>
+        <div class="row btn-row">
+<!--            <a href="javascript:void(0)" onclick="changePass()" style="color:#777;float: left;">Đổi mật khẩu</a>-->
+            <a href="/passportv3/changePassword" style="color:#777;float: left;">Đổi mật khẩu</a>
+            &nbsp&nbsp
+            <a href="/passportv3/resetPassword" style="color:#777; float: right;">Quên mật khẩu</a>
+        </div>
+    </div>
+
+    <div id="sidebar">
+
+        
+
+
+        
+
+        
+        <p style="color:#FF0000; font-size: 15px;">B&#7843;o m&#7853;t: H&#227;y &#273;&#259;ng xu&#7845;t ho&#7863;c t&#7855;t WebBrowser khi mu&#7889;n tho&#225;t c&#225;c &#7913;ng d&#7909;ng.</p>
+
+        <div id="list-languages" class="fl-panel">
+            
+            
+            
+            <h3 style="color:#0080FF; font-size: 15px;">Ngôn ngữ:</h3>
+            
+                
+                
+                    
+                    <ul>
+                        <li><a href="login?appCode=GNOC_MICROSERVICE&amp;service=http%3A%2F%2F10.201.242.25%3A8060%2FoauthVsa%2Fhome&locale=en" ><img border="0" src="images/languages/en.jpg" alt="Tiếng Anh" width="30" height="30"></a>
+                        </li>
+                        <li><a href="login?appCode=GNOC_MICROSERVICE&amp;service=http%3A%2F%2F10.201.242.25%3A8060%2FoauthVsa%2Fhome&locale=vi_vn" ><img border="0" src="images/languages/vi.jpg" alt="Tiếng việt" width="30" height="30"></a>
+                        </li>
+                        <li><a href="login?appCode=GNOC_MICROSERVICE&amp;service=http%3A%2F%2F10.201.242.25%3A8060%2FoauthVsa%2Fhome&locale=fr" ><img border="0" src="images/languages/fr.jpg" alt="Tiếng Pháp" width="30" height="30"></a>
+                        </li>
+                        <li><a href="login?appCode=GNOC_MICROSERVICE&amp;service=http%3A%2F%2F10.201.242.25%3A8060%2FoauthVsa%2Fhome&locale=es" ><img border="0" src="images/languages/es.jpg" alt="Tây Ban Nha" width="30" height="30"></a>
+                        </li>
+                        <li><a href="login?appCode=GNOC_MICROSERVICE&amp;service=http%3A%2F%2F10.201.242.25%3A8060%2FoauthVsa%2Fhome&locale=pt_BR" ><img border="0" src="images/languages/pt_BR.png" alt="Bồ Đào Nha" width="30" height="30"></a>
+                        </li>
+                    </ul>
+                
+            
+        </div>
+
+        <div class="fl-panel">
+            <h3 style="color:#0080FF; font-size: 15px;">Chú ý: Tài khoản sẽ bị hệ thống tự động khóa lại trong các trường hợp sau</h3>
+            <table>
+                <tr>
+                    <td>
+                        <ul style="">
+                            <li style="margin:0px 0px 8px 0px;text-indent:2px;">+ Tài khoản sau khi tạo mới, sau khi reset mật khẩu không vào thay đổi mật khẩu trong vòng 48h</li>
+                            <li style="margin:0px 0px 8px 0px;text-indent:2px;">+ Tài khoản không đăng nhập trong vòng 30 ngày</li>
+                            <li style="margin:0px 0px 8px 0px;text-indent:2px;">+ Tài khoản không thực hiện đổi mật khẩu trong vòng 30 ngày</li>
+                            <li style="margin:0px 0px 8px 0px;text-indent:2px;">+ Tài khoản bị tạm khóa 5 lần trong ngày</li>
+                        </ul>
+                    </td>
+                </tr>
+            </table>
+            <h3 style="margin:0px 0px 8px 0px;text-indent:2px;"><a id='mha' href=''>Install ModifyHeader</a></h3>
+            <h3 style="margin:0px 0px 8px 0px;text-indent:2px;"><a href='share/Firefox Setup 3.6.28.rar'>Firefox 3.6 for Windows XP</a></h3>
+            <h3 style="margin:0px 0px 8px 0px;text-indent:2px;"><a href='share/firefox-3.6.18.tar.bz2'>Firefox 3.6 for Linux</a></h3>
+        </div>
+
+
+    </div>
+    <input type="hidden" id="loginCount" name="loginCount" value="0" /> 
+    <input type="hidden" id="iplan" name="iplan" value="" />
+    <input type="hidden" id="mac" name="mac" value="" />
+    <input type="hidden" id="actionType" name="actionType" value="" />
+    <input type="hidden" id="isRequireOTP" name="isRequireOTP" value="">
+</form>
+
+
+
+</div>
+	    <div id="footer">
+                
+	        <div>
+	            <p>Passport version 3.3&nbsp;build&nbsp;r0 20140404</p>
+	            <p>Copyright &copy; 2009 - 2011.</p>
+	            <p>TRUNG TÂM PHẦN MỀM VIETTEL</p>
+	        </div>
+	    </div>
+	</body>
+</html>
+
+<script language="javascript">
+
+    const ACTION_CANCEL = "01";
+    const ACTION_RESEND_OTP = "02";
+
+    window.onload = function () {
+        const isRequireOTP = '';
+        if (isRequireOTP) {
+            document.getElementById("resendBtn").disabled = true;
+            let textBtn = document.getElementById('resendBtn').value;
+            let second = 60;
+            console.log(second)
+            setInterval(function () {
+                second = second - 1;
+                let currText = textBtn + "(" + second + ")";
+
+                if (second > 0) {
+                    document.getElementById('resendBtn').value = currText;
+                } else {
+                    document.getElementById('resendBtn').value = textBtn;
+                    document.getElementById("resendBtn").disabled = false;
+                }
+
+            }, 1000);
+        } else {
+            document.getElementById('username').focus();
+        }
+    }
+
+
+    resendOTPAction = function (form) {
+        document.getElementById("actionType").value = ACTION_RESEND_OTP;
+        const submitFormFunction = Object.getPrototypeOf(form).submit;
+        submitFormFunction.call(form);
+    }
+
+    cancelAction = function (form) {
+        document.getElementById("actionType").value = ACTION_CANCEL;
+        const submitFormFunction = Object.getPrototypeOf(form).submit;
+        submitFormFunction.call(form);
+    }
+
+    changePass = function () {
+        params = 'width=' + screen.width;
+        params += ', height=' + screen.height;
+        params += ', top=0, left=0'
+        params += ', fullscreen=yes';
+        newwin = window.open('/passportv3/changePassword', 'Đổi mật khẩu', params);
+        if (window.focus) {
+            newwin.focus()
+        }
+        return false;
+    }
+
+    function login() {
+        var ip = document.tstapp.getIp();
+        var mac = document.tstapp.getMac();
+        document.fm1.iplan.value = ip;
+        document.fm1.mac.value = mac;
+        document.fm1.submit();
+    }
+
+    //    updateInfo = function(){
+    //        params  = 'width='+screen.width;
+    //        params += ', height='+screen.height;
+    //        params += ', top=0, left=0'
+    //        params += ', fullscreen=yes';
+    //
+    //        newwin=window.open('http://localhost:8080/vsaadminv3/share/pageInfo.jsp?request_locale=vi_VN','Cập nhật thông tin người dùng', params);
+    //        if (window.focus) {
+    //            newwin.focus()
+    //        }
+    //        return false;
+    //    }
+    $ = function (id) {
+        return document.getElementById(id);
+    }
+    var userAgent = navigator.userAgent;
+    var pos = userAgent.indexOf("Firefox");
+    var filename = null;
+    var version = null;
+    if (pos < 0) {
+        filename = "FF4_";
+    } else {
+        version = parseFloat(userAgent.substr(pos + "Firefox/".length));
+
+        if (version < 3) {
+            filename = "FF3_";
+        } else if (version < 4) {
+            filename = "FF3.6_";
+        } else {
+            filename = "FF4_";
+        }
+
+    }
+
+    var platform = navigator.platform;
+    var os = platform.substr(0, 3);
+
+    if (filename == "FF4_") {
+        filename = filename + "ModifyHeader" + os + "-2.7.0.xpi";
+    } else {
+        filename = filename + "ModifyHeader" + os + "-2.6.1.xpi";
+    }
+    var a = $('mha');
+    a.href = "share/" + filename;
+</script>

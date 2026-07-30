@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YGN FBB Technical Installation Report</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0d1117; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    padding: 20px; min-height: 100vh;
+  }
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #30363d;
+  }
+  .header h1 { font-size: 22px; font-weight: 600; }
+  .header .sub {
+    font-size: 13px; color: #8b949e;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .header .sub .dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    margin-right: 4px;
+  }
+  .dot.green { background: #3fb950; }
+  .dot.gray { background: #484f58; }
+  .header button {
+    padding: 8px 16px; border: 1px solid #30363d; border-radius: 6px;
+    background: #21262d; color: #e6edf3; font-size: 13px; cursor: pointer;
+  }
+  .header button:hover { background: #30363d; }
+  .header button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .cards-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px; margin-bottom: 16px;
+  }
+  .card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+    padding: 16px; text-align: center;
+  }
+  .card .num { font-size: 32px; font-weight: 700; color: #e6edf3; }
+  .card .lbl { font-size: 12px; color: #8b949e; margin-top: 4px; }
+  .card.info .num { color: #58a6ff; }
+  .card.success .num { color: #3fb950; }
+  .card.warn .num { color: #d29922; }
+  .card.warning .num { color: #d29922; }
+  .card.warning { border-color: #d29922; }
+  .card.subtle .num { color: #f0883e; }
+
+  .filters {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;
+    margin-bottom: 16px;
+  }
+  .filters label { font-size: 11px; color: #8b949e; text-transform: uppercase; letter-spacing: .04em; display: block; margin-bottom: 2px; }
+  .filters select, .filters input {
+    padding: 7px 10px; font-size: 13px;
+    background: #0d1117; color: #e6edf3;
+    border: 1px solid #30363d; border-radius: 6px;
+    min-width: 140px;
+  }
+  .filters select:focus, .filters input:focus { outline: none; border-color: #58a6ff; }
+  .filters .filter-actions {
+    display: flex; align-items: flex-end; gap: 6px;
+  }
+  .filters .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 16px;
+    border: 1px solid #30363d; border-radius: 6px;
+    background: #21262d; color: #c9d1d9;
+    cursor: pointer; font-size: 13px;
+    transition: .15s;
+  }
+  .filters .btn:hover { background: #30363d; border-color: #8b949e; }
+  .filters .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  .table-wrap {
+    border: 1px solid #30363d; border-radius: 8px; overflow: hidden;
+    max-height: 65vh; overflow-y: auto; overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  /* ── KPI tables: sticky headers ──────────────────────── */
+  .table-wrap th { position: sticky; top: 0; z-index: 2; }
+  th {
+    background: #161b22; padding: 8px 10px; text-align: left;
+    font-weight: 600; border-bottom: 1px solid #30363d; white-space: nowrap;
+  }
+  td { padding: 6px 10px; border-bottom: 1px solid #21262d; }
+  tr:hover { background: #1c2128; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 12px;
+    font-size: 11px; font-weight: 500;
+  }
+  .badge.ip { background: #1c3d29; color: #3fb950; }
+  .badge.closed { background: #1c2a4a; color: #58a6ff; }
+  .badge.other { background: #3d1c1c; color: #f85149; }
+  .badge.kpi-green { background: #0c3d1c; color: #3fb950; }
+  .badge.kpi-yellow { background: #3d2e0c; color: #d29922; }
+  .badge.kpi-red { background: #3d1c1c; color: #f85149; }
+
+  /* Total/CT/CY columns sticky right */
+  .table-wrap th:nth-last-child(-n+3),
+  .table-wrap td:nth-last-child(-n+3) {
+    position: sticky;
+    right: 0;
+  }
+  .table-wrap th:nth-last-child(-n+3) {
+    background: #0d1117;
+    z-index: 4;
+  }
+  .table-wrap td:nth-last-child(-n+3) {
+    background: #161b22;
+    z-index: 2;
+  }
+  .table-wrap tr:hover td:nth-last-child(-n+3) {
+    background: #1c2128 !important;
+  }
+
+  /* Total row sticky at bottom */
+  .total-row-sticky {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    background: #0d1117;
+  }
+  .total-row-sticky td {
+    background: #0d1117 !important;
+    border-top: 2px solid #58a6ff;
+  }
+  .total-row-sticky td:nth-last-child(-n+3) {
+    background: #0d1117;
+    z-index: 4;
+  }
+
+  /* ── Print / PDF ────────────────────────────────────── */
+  @media print {
+    body { background: #fff; color: #000; padding: 0; margin: 0; }
+    .header button, .header .sub, .filters, #refreshBtn, #exportBtn,
+    button.btn { display: none !important; }
+    .header { border-bottom: 2px solid #000; }
+    .header h1 { color: #000; font-size: 18px; }
+    .card { border: 1px solid #ccc; background: #f5f5f5; }
+    .card .num { color: #000 !important; }
+    .card .lbl { color: #555; }
+    .table-wrap { border: 1px solid #ccc; max-height: none !important; overflow: visible !important; }
+    th, td { border-color: #ccc !important; color: #000 !important; }
+    th { background: #eee !important; }
+    td { background: #fff !important; }
+    tr:hover { background: #f5f5f5; }
+    tr:hover td { background: #f5f5f5 !important; }
+    .table-wrap th:nth-last-child(-n+3),
+    .table-wrap td:nth-last-child(-n+3) { position: static !important; }
+    .table-wrap td:nth-last-child(-n+3) { background: #fff !important; }
+    .table-wrap th:nth-last-child(-n+3) { background: #eee !important; }
+    .total-row-sticky { position: static !important; }
+    .total-row-sticky td { border-top: 2px solid #000 !important; background: #eee !important; }
+    .total-row-sticky td:nth-last-child(-n+3) { background: #eee !important; }
+    .cards-row { break-inside: avoid; }
+  }
+
+  .pagination {
+    display: flex; justify-content: center; align-items: center;
+    gap: 6px; padding: 12px; background: #0d1117; border-top: 1px solid #30363d;
+  }
+  .pagination span { font-size: 12px; color: #8b949e; }
+  .pagination button {
+    padding: 4px 10px; border: 1px solid #30363d; border-radius: 4px;
+    background: #161b22; color: #e6edf3; font-size: 12px; cursor: pointer;
+  }
+  .pagination button:hover { background: #30363d; }
+  .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .pagination button.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+
+  @media (max-width: 768px) {
+    .cards-row { grid-template-columns: repeat(2, 1fr); }
+    .filters { flex-direction: column; }
+    th, td { font-size: 11px; padding: 4px 6px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>📊 YGN FBB Technical Installation Report</h1>
+    <div class="sub" id="statusLine">
+      <span>Loading...</span>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button onclick="refreshData()" id="refreshBtn">⟳ Refresh</button>
+    <button onclick="exportToExcel()" id="exportBtn">⬇ Excel</button>
+    <button onclick="exportToPdf()">📄 PDF</button>
+  </div>
+</div>
+
+<!-- Filters (original MBCCS style) -->
+<div class="filters">
+  <div>
+    <label>Partner</label>
+    <select id="filterPartner" onchange="applyFilters()"><option value="">All</option></select>
+  </div>
+  <div>
+    <label>Status</label>
+    <select id="filterStatus" onchange="applyFilters()"><option value="">All</option><option value="Progress">In Progress</option><option value="Closed">Closed</option></select>
+  </div>
+  <div>
+    <label>Township</label>
+    <select id="filterTownship" onchange="applyFilters()"><option value="">All</option></select>
+  </div>
+  <div>
+    <label>Search</label>
+    <input type="text" id="filterSearch" placeholder="🔍 Search any field..." style="padding:7px 10px;font-size:13px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;min-width:140px;" onkeydown="if(event.key==='Enter') applyFilters()" />
+  </div>
+  <div class="filter-actions">
+    <button class="btn" onclick="applyFilters()">🔍 Filter</button>
+    <button class="btn" onclick="clearFilters()">✕ Clear</button>
+  </div>
+</div>
+
+<!-- Cards — Pending 4, Closed 4 -->
+<div class="cards-row" style="grid-template-columns:repeat(4,1fr);">
+  <div class="card info"><div class="num" id="cardTotalPending">-</div><div class="lbl">Total Pending</div></div>
+  <div class="card warning"><div class="num" id="cardSurveyReality">-</div><div class="lbl">Survey Reality Pending</div></div>
+  <div class="card warning"><div class="num" id="cardFinishTask">-</div><div class="lbl">Finish Task Pending</div></div>
+  <div class="card warning"><div class="num" id="cardDeployment">-</div><div class="lbl">Deployment Pending</div></div>
+</div>
+<div class="cards-row" style="grid-template-columns:repeat(4,1fr);">
+  <div class="card success"><div class="num" id="cardClosedToday">-</div><div class="lbl">Closed Today</div></div>
+  <div class="card success"><div class="num" id="cardClosedYesterday">-</div><div class="lbl">Closed Yesterday</div></div>
+  <div class="card success"><div class="num" id="cardCurMonth">-</div><div class="lbl">Current Month Closed</div></div>
+  <div class="card success"><div class="num" id="cardPrevMonth">-</div><div class="lbl">Previous Month Closed</div></div>
+</div>
+
+<!-- Summary Charts Row — removed -->
+
+<!-- Distribution Charts Row -->
+<div class="cards-row" style="grid-template-columns:1fr 1fr;margin-top:20px;">
+  <div class="card" style="text-align:left;">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">KPI Distribution</div>
+    <div style="position:relative;height:220px;"><canvas id="kpiDistChart"></canvas></div>
+  </div>
+  <div class="card" style="text-align:left;">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">Partner Distribution</div>
+    <div style="position:relative;height:220px;"><canvas id="partnerDistChart"></canvas></div>
+  </div>
+</div>
+
+<!-- Date Closed Comparison + Daily Open vs Close (2-column) -->
+<div class="cards-row" style="grid-template-columns:1fr 1fr;margin-top:12px;">
+  <div class="card" style="text-align:left;">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">📊 Date Closed Comparison</div>
+    <div style="position:relative;height:240px;"><canvas id="dailyCompChartMBCCS"></canvas></div>
+  </div>
+  <div class="card" style="text-align:left;">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">📊 Daily Open vs Close</div>
+    <div style="position:relative;height:240px;"><canvas id="dailyOpenCloseChartMBCCS"></canvas></div>
+  </div>
+</div>
+
+<!-- Top Sites + Township KPI + Team side by side -->
+<div class="cards-row" style="grid-template-columns:1fr 1fr 1fr;margin-top:24px;">
+  <div class="card" style="text-align:left;">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">📍 Sites Pending</div>
+    <div id="siteChart" style="max-height:520px;overflow-y:auto;font-size:12px;"></div>
+  </div>
+  <div class="card" style="text-align:left;">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">🏘️ Township Pending</div>
+    <div id="townshipChart" style="max-height:520px;overflow-y:auto;font-size:12px;"></div>
+  </div>
+  <div class="card" style="text-align:left;">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;">👥 Team Pending</div>
+    <div id="teamChart" style="max-height:520px;overflow-y:auto;font-size:12px;"></div>
+  </div>
+</div>
+
+<!-- Partner KPI Table (moved above Task List) -->
+<div style="margin-top:20px;">
+  <div style="font-size:14px;font-weight:600;margin-bottom:8px;color:#e6edf3;">Partner × KPI</div>
+  <div class="table-wrap" style="max-height:400px;overflow-y:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th style="background:#161b22;">Partner</th>
+          <th style="background:#161b22;">Induce 24 Hr</th>
+          <th style="background:#161b22;">Overdue 24 Hr</th>
+          <th style="background:#161b22;">Overdue 48 Hr</th>
+          <th style="background:#161b22;">Overdue 72 Hr</th>
+          <th style="background:#161b22;">Overdue 96 Hr</th>
+          <th style="background:#161b22;">Overdue Morethan 96 Hr</th>
+          <th style="background:#161b22;font-weight:800;">Total</th>
+          <th style="background:#1c2a4a;color:#58a6ff;">Closed Today</th>
+          <th style="background:#1c2a4a;color:#58a6ff;">Closed Yesterday</th>
+        </tr>
+      </thead>
+      <tbody id="partnerKpiBody">
+        <tr><td colspan="10" style="text-align:center;padding:20px;color:#8b949e;">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Township × KPI Frequency Table (moved above Task List) -->
+<div style="margin-top:20px;">
+  <div style="font-size:14px;font-weight:600;margin-bottom:8px;color:#e6edf3;">🏘️ Township × KPI Frequency</div>
+  <div class="table-wrap" style="max-height:400px;overflow-y:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th style="background:#161b22;">Township</th>
+          <th style="background:#161b22;">Induce 24 Hr</th>
+          <th style="background:#161b22;">Overdue 24 Hr</th>
+          <th style="background:#161b22;">Overdue 48 Hr</th>
+          <th style="background:#161b22;">Overdue 72 Hr</th>
+          <th style="background:#161b22;">Overdue 96 Hr</th>
+          <th style="background:#161b22;">Overdue Morethan 96 Hr</th>
+          <th style="background:#161b22;font-weight:800;">Total</th>
+          <th style="background:#1c2a4a;color:#58a6ff;">Closed Today</th>
+          <th style="background:#1c2a4a;color:#58a6ff;">Closed Yesterday</th>
+        </tr>
+      </thead>
+      <tbody id="townshipKpiBody">
+        <tr><td colspan="10" style="text-align:center;padding:20px;color:#8b949e;">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Table Header -->
+<div style="font-size:16px;font-weight:700;margin:20px 0 10px;color:#e6edf3;">Task List</div>
+
+<!-- Table -->
+<div class="table-wrap" id="tableWrap">
+  <table>
+    <thead>
+      <tr>
+        <th>.#</th>
+        <th>Customer Name</th>
+        <th>Account</th>
+        <th>Task Name</th>
+        <th>Status</th>
+        <th>Partner</th>
+        <th>Site ID</th>
+        <th>Township</th>
+        <th>Staff</th>
+        <th>KPI</th>
+        <th>Created</th>
+      </tr>
+    </thead>
+    <tbody id="taskBody"></tbody>
+  </table>
+  <div class="pagination" id="pagination"></div>
+</div>
+
+<script>
+let currentPage = 1;
+let pageSize = 50;
+
+function $(id) { return document.getElementById(id); }
+
+function fmtDate(val) {
+  if (!val || val === '0' || val === 'None') return '-';
+  if (val.includes('-')) return val.slice(0, 10);
+  return val;
+}
+
+function refreshData() {
+  const btn = $('refreshBtn');
+  btn.disabled = true;
+  btn.textContent = '⟳ ...';
+  fetch('/api/mbccs/refresh', { method: 'POST' })
+    .then(r => r.json())
+    .then(d => {
+      if (d.status === 'already_running') showStatus('Refresh already in progress');
+      else showStatus('Refresh started...');
+      setTimeout(loadStats, 2000);
+    })
+    .catch(e => showStatus('Error: ' + e.message))
+    .finally(() => { btn.disabled = false; btn.textContent = '⟳ Refresh'; });
+}
+
+function showStatus(msg) {
+  $('statusLine').innerHTML = `<span>${msg}</span>`;
+}
+
+// Build filter query string from dropdowns
+function filterQS() {
+  const p = new URLSearchParams();
+  const status = $('filterStatus').value;
+  const partner = $('filterPartner').value;
+  const township = $('filterTownship').value;
+  const search = $('filterSearch').value;
+  if (status) p.set('status', status);
+  if (partner) p.set('partner', partner);
+  if (township) p.set('township', township);
+  if (search) p.set('search', search);
+  const qs = p.toString();
+  return qs ? '?' + qs : '';
+}
+
+function applyFilters() {
+  loadStats();
+  loadSummary();
+  loadTasks();
+  loadPartnerKpi();
+  loadTownshipKpi();
+  fetchDailyComparisonMBCCS();
+  fetchDailyOpenCloseMBCCS();
+}
+
+// Auto-refresh every 5 minutes
+function clearFilters() {
+  $('filterPartner').value = '';
+  $('filterStatus').value = '';
+  $('filterTownship').value = '';
+  $('filterSearch').value = '';
+  applyFilters();
+}
+
+function loadStats() {
+  fetch('/api/mbccs/stats' + filterQS())
+    .then(r => r.json())
+    .then(d => {
+      $('cardTotalPending').textContent = d.inProgress.toLocaleString();
+
+      // Closed cards
+      $('cardClosedToday').textContent = (d.closedToday || 0).toLocaleString();
+      $('cardClosedYesterday').textContent = (d.closedYesterday || 0).toLocaleString();
+      $('cardCurMonth').textContent = (d.closedCurMonth || 0).toLocaleString();
+      $('cardPrevMonth').textContent = (d.closedPrevMonth || 0).toLocaleString();
+
+      // IP task name cards
+      const ipMap = {};
+      if (d.ipTasks && d.ipTasks.length) {
+        d.ipTasks.forEach(x => { ipMap[x.task_name] = x.cnt; });
+      }
+      $('cardSurveyReality').textContent = ipMap['Survey Reality'] || 0;
+      $('cardFinishTask').textContent = ipMap['Finish Task'] || 0;
+      $('cardDeployment').textContent = ipMap['Connecting Equipment And Switchboard'] || 0;
+
+      const ts = d.lastUpdated ? new Date(d.lastUpdated).toLocaleTimeString() : '-';
+      const dot = d.total > 0 ? '<span class="dot green"></span>' : '<span class="dot gray"></span>';
+      const ago = d.lastRefreshTime ? Math.floor((Date.now() - d.lastRefreshTime) / 60000) + ' min ago' : '-';
+      $('statusLine').innerHTML = `${dot} Last updated: ${ts} (${ago}) &middot; Refresh #${d.refreshCount || 0}`;
+    })
+    .catch(e => showStatus('Error: ' + e.message));
+}
+
+function renderDistributionCharts(d) {
+  // Destroy existing charts
+  if (window._kpiDistChart) { window._kpiDistChart.destroy(); }
+  if (window._partnerDistChart) { window._partnerDistChart.destroy(); }
+
+  // KPI Distribution
+  const kpiData = d.byProgressKPI || [];
+  if (kpiData.length) {
+    const ctx = document.getElementById('kpiDistChart').getContext('2d');
+    const kpiLabels = ['Induce 24 Hr', 'Overdue 24 Hr', 'Overdue 48 Hr', 'Overdue 72 Hr', 'Overdue 96 Hr', 'Overdue Morethan 96 Hr'];
+    const kpiMap = {};
+    kpiData.forEach(x => { kpiMap[x.kpi] = x.cnt; });
+    const labels = kpiLabels.filter(k => (kpiMap[k] || 0) > 0 || k === 'Induce 24 Hr');
+    const values = labels.map(k => kpiMap[k] || 0);
+    const kpiColors2 = ['#3fb950', '#d29922', '#d29922', '#f85149', '#f85149', '#f85149'];
+    window._kpiDistChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Count',
+          data: values,
+          backgroundColor: kpiColors2.slice(0, labels.length),
+          borderRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#8b949e' }, grid: { color: '#21262d' } },
+          y: { ticks: { color: '#8b949e' }, grid: { color: '#21262d' }, beginAtZero: true }
+        }
+      }
+    });
+  }
+
+  // Partner Distribution
+  const partnerData = d.byPartner || [];
+  if (partnerData.length) {
+    const partnerColors = ['#58a6ff', '#3fb950', '#d29922', '#f0883e', '#f85149', '#da3633', '#7d3436', '#8b949e'];
+    const ctx2 = document.getElementById('partnerDistChart').getContext('2d');
+    window._partnerDistChart = new Chart(ctx2, {
+      type: 'doughnut',
+      data: {
+        labels: partnerData.map(x => partnerDisplay(x.partner)),
+        datasets: [{
+          data: partnerData.map(x => x.cnt),
+          backgroundColor: partnerData.map((_, i) => partnerColors[i % partnerColors.length]),
+          borderColor: '#0d1117',
+          borderWidth: 2,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { color: '#e6edf3', font: { size: 10 }, boxWidth: 10, padding: 8 } }
+        }
+      }
+    });
+  }
+}
+
+async function fetchDailyComparisonMBCCS() {
+  const partner = $('filterPartner').value || '';
+  const params = new URLSearchParams();
+  if (partner) params.set('partner', partner);
+  try {
+    const res = await fetch('/api/mbccs/daily-comparison?' + params.toString());
+    const data = await res.json();
+    renderDailyCompChartMBCCS(data);
+  } catch (err) {
+    console.warn('[dailyComp]', err);
+  }
+}
+
+function renderDailyCompChartMBCCS(data) {
+  if (!data || !data.days || data.days.length === 0) return;
+  const ctx = document.getElementById('dailyCompChartMBCCS').getContext('2d');
+  const prevLabel = `Prev Month (${data.prevMonth}): ${data.prevCumulative[data.prevCumulative.length-1]}`;
+  const currLabel = `Curr Month (${data.currMonth}): ${data.currCumulative[data.currCumulative.length-1]}`;
+  if (window._dailyCompChartMBCCS) window._dailyCompChartMBCCS.destroy();
+  window._dailyCompChartMBCCS = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: data.days.map(d => d + '/'),
+      datasets: [
+        {
+          label: prevLabel,
+          data: data.prevCumulative,
+          borderColor: '#58a6ff',
+          backgroundColor: 'rgba(88,166,255,0.1)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 2,
+          pointHoverRadius: 4,
+        },
+        {
+          label: currLabel,
+          data: data.currCumulative,
+          borderColor: '#d29922',
+          backgroundColor: 'rgba(210,153,34,0.1)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 2,
+          pointHoverRadius: 4,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { position: 'top', labels: { color: '#8b949e', padding: 12, usePointStyle: true } }
+      },
+      scales: {
+        x: { title: { display: true, text: 'Date', color: '#8b949e' }, ticks: { color: '#8b949e', maxTicksLimit: 15 }, grid: { color: '#21262d' } },
+        y: { title: { display: true, text: 'Cumulative Closed', color: '#8b949e' }, ticks: { color: '#8b949e' }, grid: { color: '#21262d' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+// ─── Daily Open vs Close (bar chart, current month) ─────────────────────
+async function fetchDailyOpenCloseMBCCS() {
+  const qs = filterQS();
+  try {
+    const res = await fetch('/api/mbccs/daily-open-close' + qs);
+    const data = await res.json();
+    renderDailyOpenCloseChartMBCCS(data);
+  } catch (err) {
+    console.warn('[dailyOpenClose]', err);
+  }
+}
+
+function renderDailyOpenCloseChartMBCCS(data) {
+  if (!data || !data.days || data.days.length === 0) return;
+  const ctx = document.getElementById('dailyOpenCloseChartMBCCS').getContext('2d');
+  if (window._dailyOpenCloseChartMBCCS) window._dailyOpenCloseChartMBCCS.destroy();
+  window._dailyOpenCloseChartMBCCS = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: data.days.map(d => {
+        const parts = d.split('-');
+        return parts[2] + '/' + parts[1];
+      }),
+      datasets: [
+        {
+          label: 'Open (Start Date)',
+          data: data.openCounts,
+          backgroundColor: 'rgba(88,166,255,0.7)',
+          borderColor: '#58a6ff',
+          borderWidth: 1,
+          borderRadius: 3,
+        },
+        {
+          label: 'Close (Closed Date)',
+          data: data.closeCounts,
+          backgroundColor: 'rgba(61,179,80,0.7)',
+          borderColor: '#3db350',
+          borderWidth: 1,
+          borderRadius: 3,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { position: 'top', labels: { color: '#8b949e', padding: 12, usePointStyle: true } }
+      },
+      scales: {
+        x: {
+          title: { display: true, text: 'Date', color: '#8b949e' },
+          ticks: { color: '#8b949e', maxTicksLimit: 15 },
+          grid: { color: '#21262d' }
+        },
+        y: {
+          title: { display: true, text: 'Count', color: '#8b949e' },
+          ticks: { color: '#8b949e' },
+          grid: { color: '#21262d' },
+          beginAtZero: true
+        }
+      }
+    }
+  });
+}
+
+function loadSummary() {
+  fetch('/api/mbccs/summary' + filterQS())
+    .then(r => r.json())
+    .then(d => {
+      // Top Sites breakdown — ALL sites
+      let sic = '';
+      if (d.bySite && d.bySite.length) {
+        const max = Math.max(...d.bySite.map(x => x.cnt));
+        d.bySite.forEach(x => {
+          const w = (x.cnt / max * 100).toFixed(0);
+          sic += `<div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+            <span style="flex:1;font-family:monospace;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(x.site_id)}</span>
+            <div style="flex:2;max-width:400px;">
+              <div style="height:12px;background:#21262d;border-radius:3px;overflow:hidden;">
+                <div style="height:12px;background:#f0883e;border-radius:3px;width:${w}%;"></div>
+              </div>
+            </div>
+            <span style="width:48px;text-align:right;font-weight:700;font-size:13px;padding-right:8px;">${x.cnt}</span>
+          </div>`;
+        });
+      }
+      $('siteChart').innerHTML = sic || '<span style="color:#8b949e;">No data</span>';
+
+      // Township breakdown
+      let tc = '';
+      if (d.byTownship && d.byTownship.length) {
+        const max = Math.max(...d.byTownship.map(x => x.cnt));
+        d.byTownship.forEach(x => {
+          const w = (x.cnt / max * 100).toFixed(0);
+          tc += `<div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;">${esc(x.township)}</span>
+            <div style="flex:2;max-width:400px;">
+              <div style="height:12px;background:#21262d;border-radius:3px;overflow:hidden;">
+                <div style="height:12px;background:#58a6ff;border-radius:3px;width:${w}%;"></div>
+              </div>
+            </div>
+            <span style="width:48px;text-align:right;font-weight:700;font-size:13px;padding-right:8px;">${x.cnt}</span>
+          </div>`;
+        });
+      }
+      $('townshipChart').innerHTML = tc || '<span style="color:#8b949e;">No data</span>';
+
+      // Team breakdown
+      let tmc = '';
+      if (d.byTeam && d.byTeam.length) {
+        const max = Math.max(...d.byTeam.map(x => x.cnt));
+        d.byTeam.forEach(x => {
+          const w = (x.cnt / max * 100).toFixed(0);
+          tmc += `<div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+            <span style="flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(x.team_name)}</span>
+            <div style="flex:2;max-width:400px;">
+              <div style="height:12px;background:#21262d;border-radius:3px;overflow:hidden;">
+                <div style="height:12px;background:#3fb950;border-radius:3px;width:${w}%;"></div>
+              </div>
+            </div>
+            <span style="width:48px;text-align:right;font-weight:700;font-size:13px;padding-right:8px;">${x.cnt}</span>
+          </div>`;
+        });
+      }
+      $('teamChart').innerHTML = tmc || '<span style="color:#8b949e;">No data</span>';
+
+      // IP Task Name Cards
+      const ipTasks = {};
+      if (d.byIPTaskName && d.byIPTaskName.length) {
+        d.byIPTaskName.forEach(x => { ipTasks[x.task_name] = x.cnt; });
+      }
+      // Card value updates (same display overrides)
+      $('cardSurveyReality').textContent = ipTasks['Survey Reality'] || 0;
+      $('cardFinishTask').textContent = ipTasks['Finish Task'] || 0;
+      $('cardDeployment').textContent = ipTasks['Connecting Equipment And Switchboard'] || 0;
+      renderDistributionCharts(d);
+      fetchDailyComparisonMBCCS();
+      fetchDailyOpenCloseMBCCS();
+    })
+    .catch(() => {});
+}
+
+function loadTasks() {
+  const status = $('filterStatus').value;
+  const partner = $('filterPartner').value;
+  const township = $('filterTownship').value;
+  const search = $('filterSearch').value;
+  const params = new URLSearchParams({ page: currentPage, pageSize });
+  if (status) params.set('status', status);
+  if (partner) params.set('partner', partner);
+  if (township) params.set('township', township);
+  if (search) params.set('search', search);
+
+  fetch('/api/mbccs/tasks?' + params.toString())
+    .then(r => r.json())
+    .then(d => {
+      const tbody = $('taskBody');
+      if (!d.records || !d.records.length) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:30px;color:#8b949e;">No tasks found</td></tr>';
+        $('pagination').innerHTML = '';
+        return;
+      }
+
+      let html = '';
+      d.records.forEach((r, i) => {
+        const badge = (r.task_status || '').toLowerCase().includes('progress') ? 'ip' :
+                      (r.task_status || '').toLowerCase().includes('close') ? 'closed' : 'other';
+        html += `<tr>
+          <td>${(d.page - 1) * d.pageSize + i + 1}</td>
+          <td>${esc(r.customer_name || '-')}</td>
+          <td title="${esc(r.customer_account || '')}">${esc(short(r.customer_account, 20))}</td>
+          <td>${esc(taskNameDisplay(r.task_name || '-'))}</td>
+          <td><span class="badge ${badge}">${esc(r.task_status || '-')}</span></td>
+          <td><span style="font-weight:600;">${esc(partnerDisplay(r.partner || '-'))}</span></td>
+          <td title="${esc((r.township ? r.township + ' / ' : '') + (r.team_name ? r.team_name : '') + (r.mapping_contact ? ' / ☎' + r.mapping_contact : '') || '-')}"><span style="font-family:monospace;font-size:11px;">${esc(r.site_id || '-')}</span></td>
+          <td>${esc(r.township || '-')}</td>
+          <td>${esc(short(r.technical_staff, 16) || '-')}</td>
+          <td>${(() => { const k = kpiDisplay(r.create_task_date); return `<span class="badge ${kpiClass(k)}" style="font-size:10px;">${k}</span>`; })()}</td>
+          <td>${fmtDate(r.create_task_date)}</td>
+        </tr>`;
+      });
+      tbody.innerHTML = html;
+
+      // Pagination
+      let pg = `<span>Page ${d.page}/${d.totalPages} (${d.total} total)</span>`;
+      if (d.totalPages > 1) {
+        pg += `<button onclick="goPage(1)" ${d.page===1?'disabled':''}>«</button>`;
+        pg += `<button onclick="goPage(${d.page-1})" ${d.page===1?'disabled':''}>‹</button>`;
+        for (let p = Math.max(1, d.page-2); p <= Math.min(d.totalPages, d.page+2); p++) {
+          pg += `<button onclick="goPage(${p})" class="${p===d.page?'active':''}">${p}</button>`;
+        }
+        pg += `<button onclick="goPage(${d.page+1})" ${d.page>=d.totalPages?'disabled':''}>›</button>`;
+        pg += `<button onclick="goPage(${d.totalPages})" ${d.page>=d.totalPages?'disabled':''}>»</button>`;
+      }
+      $('pagination').innerHTML = pg;
+    })
+    .catch(e => {
+      $('taskBody').innerHTML = `<tr><td colspan="11" style="text-align:center;padding:30px;color:#f85149;">Error: ${e.message}</td></tr>`;
+    });
+}
+
+function goPage(p) {
+  currentPage = p;
+  loadTasks();
+}
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function short(s, n) {
+  if (!s) return '';
+  return s.length > n ? s.slice(0, n) + '…' : s;
+}
+
+// Task name display mapping
+function taskNameDisplay(name) {
+  const map = {
+    'Connecting Equipment And Switchboard': 'Deploy',
+    'Survey Reality': 'Survey Reality',
+    'Finish Task': 'Finish Task',
+  };
+  return map[name] || name;
+}
+
+// Technical unit display mapping
+function unitDisplay(unit) {
+  const map = {
+    'MYT_YGN_TEAM09_North Okkalapa': 'ICSC',
+  };
+  return map[unit] || unit;
+}
+
+function exportToExcel() {
+  const btn = $('exportBtn');
+  const origText = btn.textContent;
+  btn.textContent = '⏳ Exporting...';
+  btn.disabled = true;
+
+  // Build current filter params (same as loadTasks)
+  const status = $('filterStatus').value;
+  const partner = $('filterPartner').value;
+  const township = $('filterTownship').value;
+  const search = $('filterSearch').value;
+  const params = new URLSearchParams({ page: 1, pageSize: 100000 });
+  if (status) params.set('status', status);
+  if (partner) params.set('partner', partner);
+  if (township) params.set('township', township);
+  if (search) params.set('search', search);
+
+  fetch('/api/mbccs/tasks?' + params.toString())
+    .then(r => r.json())
+    .then(d => {
+      const rows = d.records.map(r => ({
+        'ID': r.id || '',
+        'Customer Name': r.customer_name || '',
+        'Account': r.customer_account || '',
+        'Phone': r.customer_phone || '',
+        'Task Name': taskNameDisplay(r.task_name || ''),
+        'Status': r.task_status || '',
+        'Partner': partnerDisplay(r.partner || ''),
+        'Site ID': r.site_id || '',
+        'Township': r.township || '',
+        'Staff': r.technical_staff || '',
+        'Created Date': r.create_task_date || '',
+        'Finished Date': r.finished_task_date || '',
+        'Serial': r.serial || '',
+        'Address': r.customer_address || '',
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 8 }, { wch: 22 }, { wch: 18 }, { wch: 16 },
+        { wch: 18 }, { wch: 14 }, { wch: 12 }, { wch: 14 },
+        { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 14 },
+        { wch: 20 }, { wch: 30 },
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, 'MBCCS Data');
+      const ts = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
+      XLSX.writeFile(wb, `MBCCS_Export_${ts}.xlsx`);
+      showStatus(`✅ ${rows.length} records exported`);
+      btn.textContent = origText;
+      btn.disabled = false;
+    })
+    .catch(e => {
+      showStatus('Export failed: ' + e.message);
+      btn.textContent = origText;
+      btn.disabled = false;
+    });
+}
+
+function exportToPdf() {
+  window.print();
+}
+
+function loadTownships() {
+  fetch('/api/mbccs/townships')
+    .then(r => r.json())
+    .then(list => {
+      const sel = $('filterTownship');
+      list.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        sel.appendChild(opt);
+      });
+    })
+    .catch(() => {});
+}
+
+function loadPartners() {
+  fetch('/api/mbccs/summary')
+    .then(r => r.json())
+    .then(d => {
+      const sel = $('filterPartner');
+      if (!d.byPartner) return;
+      const list = d.byPartner.map(p => p.partner).filter(Boolean);
+      const displayList = list.map(p => p === 'MYT_YGN_TEAM09_North Okkalapa' ? 'ICSC' : p);
+      [...new Set(displayList)].sort().forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = (p === 'ICSC') ? 'MYT_YGN_TEAM09_North Okkalapa' : p;
+        opt.textContent = p;
+        sel.appendChild(opt);
+      });
+    })
+    .catch(() => {});
+}
+
+function loadPartnerKpi() {
+  fetch('/api/mbccs/partner-kpi' + filterQS())
+    .then(r => r.json())
+    .then(d => {
+      const body = $('partnerKpiBody');
+      if (!d.partners || d.partners.length === 0) {
+        body.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:20px;color:#8b949e;">No data</td></tr>';
+        return;
+      }
+      let html = '';
+      // Sort partners by Total descending
+      d.partners.sort((a, b) => (d.data[b]?._total || 0) - (d.data[a]?._total || 0));
+      let sumInduce = 0, sumO24 = 0, sumO48 = 0, sumO72 = 0, sumO96 = 0, sumOMore = 0, sumTotal = 0, sumCToday = 0, sumCYes = 0;
+      d.partners.forEach(p => {
+        const pData = d.data[p] || {};
+        const induce = pData['Induce 24 Hr'] || 0;
+        const o24 = pData['Overdue 24 Hr'] || 0;
+        const o48 = pData['Overdue 48 Hr'] || 0;
+        const o72 = pData['Overdue 72 Hr'] || 0;
+        const o96 = pData['Overdue 96 Hr'] || 0;
+        const oMore = pData['Overdue Morethan 96 Hr'] || 0;
+        const total = pData._total || 0;
+        const closedToday = pData._closedToday || 0;
+        const closedYesterday = pData._closedYesterday || 0;
+        sumInduce += induce; sumO24 += o24; sumO48 += o48; sumO72 += o72; sumO96 += o96; sumOMore += oMore; sumTotal += total; sumCToday += closedToday; sumCYes += closedYesterday;
+        const displayName = partnerDisplay(p);
+        html += `<tr>
+          <td style="font-weight:600;">${esc(displayName)}</td>
+          <td style="color:#e6edf3;text-align:center;">${induce}</td>
+          <td style="color:#e6edf3;text-align:center;">${o24}</td>
+          <td style="color:#e6edf3;text-align:center;">${o48}</td>
+          <td style="color:#e6edf3;text-align:center;">${o72}</td>
+          <td style="color:#e6edf3;text-align:center;">${o96}</td>
+          <td style="color:#e6edf3;text-align:center;">${oMore}</td>
+          <td style="font-weight:800;text-align:center;">${total}</td>
+          <td style="color:#e6edf3;text-align:center;">${closedToday}</td>
+          <td style="color:#e6edf3;text-align:center;">${closedYesterday}</td>
+        </tr>`;
+      });
+      // Total row
+      html += `<tr class="total-row-sticky" style="font-weight:700;">
+        <td style="font-weight:800;color:#e6edf3;">TOTAL</td>
+        <td style="color:#e6edf3;text-align:center;">${sumInduce}</td>
+        <td style="color:#e6edf3;text-align:center;">${sumO24}</td>
+        <td style="color:#e6edf3;text-align:center;">${sumO48}</td>
+        <td style="color:#e6edf3;text-align:center;">${sumO72}</td>
+        <td style="color:#e6edf3;text-align:center;">${sumO96}</td>
+        <td style="color:#e6edf3;text-align:center;">${sumOMore}</td>
+        <td style="font-weight:800;text-align:center;">${sumTotal}</td>
+        <td style="color:#e6edf3;text-align:center;">${sumCToday}</td>
+        <td style="color:#e6edf3;text-align:center;">${sumCYes}</td>
+      </tr>`;
+      body.innerHTML = html;
+    })
+    .catch(e => {
+      $('partnerKpiBody').innerHTML = `<tr><td colspan="10" style="text-align:center;padding:20px;color:#f85149;">Error: ${e.message}</td></tr>`;
+    });
+}
+
+function partnerDisplay(name) {
+  return name === 'MYT_YGN_TEAM09_North Okkalapa' ? 'ICSC' : name;
+}
+
+function loadTownshipKpi() {
+  fetch('/api/mbccs/township-kpi' + filterQS())
+    .then(r => r.json())
+    .then(d => {
+      const body = $('townshipKpiBody');
+      if (!d.townships || d.townships.length === 0) {
+        body.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:20px;color:#8b949e;">No data</td></tr>';
+        return;
+      }
+      let html = '';
+      // Sort townships by Total descending
+      d.townships.sort((a, b) => (d.data[b]?._total || 0) - (d.data[a]?._total || 0));
+      let sumInduce = 0, sumO24 = 0, sumO48 = 0, sumO72 = 0, sumO96 = 0, sumOMore = 0, sumTotal = 0, sumCToday = 0, sumCYes = 0;
+      d.townships.forEach(t => {
+        const tData = d.data[t] || {};
+        const induce = tData['Induce 24 Hr'] || 0;
+        const o24 = tData['Overdue 24 Hr'] || 0;
+        const o48 = tData['Overdue 48 Hr'] || 0;
+        const o72 = tData['Overdue 72 Hr'] || 0;
+        const o96 = tData['Overdue 96 Hr'] || 0;
+        const oMore = tData['Overdue Morethan 96 Hr'] || 0;
+        const total = tData._total || 0;
+        const closedToday = tData._closedToday || 0;
+        const closedYesterday = tData._closedYesterday || 0;
+        sumInduce += induce; sumO24 += o24; sumO48 += o48; sumO72 += o72; sumO96 += o96; sumOMore += oMore; sumTotal += total; sumCToday += closedToday; sumCYes += closedYesterday;
+        html += `<tr>
+          <td style="font-weight:600;">${esc(t)}</td>
+          <td style="color:#e6edf3;text-align:center;">${induce}</td>
+          <td style="color:#e6edf3;text-align:center;">${o24}</td>
+          <td style="color:#e6edf3;text-align:center;">${o48}</td>
+          <td style="color:#e6edf3;text-align:center;">${o72}</td>
+          <td style="color:#e6edf3;text-align:center;">${o96}</td>
+          <td style="color:#e6edf3;text-align:center;">${oMore}</td>
+          <td style="font-weight:800;text-align:center;">${total}</td>
+          <td style="color:#e6edf3;text-align:center;">${closedToday}</td>
+          <td style="color:#e6edf3;text-align:center;">${closedYesterday}</td>
+        </tr>`;
+      });
+      // Total row — use server totals for closed today/yesterday (includes records without township)
+      html += `<tr class="total-row-sticky" style="font-weight:700;">
+        <td style="font-weight:800;color:#e6edf3;">TOTAL</td>
+        <td style="color:#e6edf3;text-align:center;">${sumInduce}</td>
+        <td style="color:#e6edf3;text-align:center;">${sumO24}</td>
+        <td style="color:#e6edf3;text-align:center;">${sumO48}</td>
+        <td style="color:#e6edf3;text-align:center;">${sumO72}</td>
+        <td style="color:#e6edf3;text-align:center;">${sumO96}</td>
+        <td style="color:#e6edf3;text-align:center;">${sumOMore}</td>
+        <td style="font-weight:800;text-align:center;">${sumTotal}</td>
+        <td style="color:#e6edf3;text-align:center;">${d.closedTodayTotal || 0}</td>
+        <td style="color:#e6edf3;text-align:center;">${d.closedYesterdayTotal || 0}</td>
+      </tr>`;
+      body.innerHTML = html;
+    })
+    .catch(e => {
+      $('townshipKpiBody').innerHTML = `<tr><td colspan="10" style="text-align:center;padding:20px;color:#f85149;">Error: ${e.message}</td></tr>`;
+    });
+}
+
+// KPI calculation from create_task_date (days difference)
+function kpiDisplay(dateStr) {
+  if (!dateStr || dateStr === '-' || dateStr === '0' || dateStr === 'None') return '-';
+  const created = new Date(dateStr.replace(' ', 'T'));
+  const now = new Date();
+  const diffDays = (now - created) / (1000 * 60 * 60 * 24);
+  if (diffDays <= 1) return 'Induce 24 Hr';
+  if (diffDays <= 2) return 'Overdue 24 Hr';
+  if (diffDays <= 3) return 'Overdue 48 Hr';
+  if (diffDays <= 4) return 'Overdue 72 Hr';
+  if (diffDays <= 5) return 'Overdue 96 Hr';
+  return 'Overdue Morethan 96 Hr';
+}
+
+// KPI color class
+function kpiClass(kpi) {
+  if (!kpi || kpi === '-') return '';
+  if (kpi === 'Induce 24 Hr') return 'kpi-green';
+  if (kpi.startsWith('Overdue 24') || kpi.startsWith('Overdue 48')) return 'kpi-yellow';
+  return 'kpi-red';
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+function init() {
+  loadStats();
+  loadSummary();
+  loadTasks();
+  loadTownships();
+  loadPartners();
+  loadPartnerKpi();
+  loadTownshipKpi();
+
+  // Auto-refresh stats every 30s
+  setInterval(loadStats, 30000);
+  // Auto-refresh full data every 5 min
+  setInterval(() => { loadSummary(); loadTasks(); loadPartnerKpi(); loadTownshipKpi(); }, 300000);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
