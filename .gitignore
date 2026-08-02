@@ -15,3 +15,8 @@ __pycache__/
 tmp_*.json
 debug-*.html
 debug-*.json
+# local DB (never deploy)
+mbccs_tasks.db*
+wo_dashboard.db*
+*.db-shm
+*.db-wal

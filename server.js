@@ -947,7 +947,8 @@ let AUTH_USERS = {
   'admin': 'admin123',
   'kyawthulin': 'ktl123',
   'soemoeaung': 'sma123',
-  'naymyo': 'naymyo123'
+  'naymyo': 'naymyo123',
+  'CDC': 'cdc123'
 };
 if (process.env.AUTH_USER && process.env.AUTH_PASS) {
   AUTH_USERS = { [process.env.AUTH_USER]: process.env.AUTH_PASS };
